@@ -24,35 +24,58 @@ export function EvalBar({ score, height = 480 }: EvalBarProps) {
   return (
     <div
       style={{ height }}
-      className="relative w-8 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 shadow-inner flex flex-col justify-between select-none"
-      title={`Evaluation: ${displayScore}`}
+      className="group relative flex flex-col items-center gap-1 select-none"
+      title={`Code health score (${displayScore}): higher (+) = safer to merge, lower (-) = higher risk`}
     >
-      {/* Black's section (Top) */}
-      <div
-        className="w-full bg-zinc-800 transition-all duration-300 ease-out flex items-start justify-center pt-1.5"
-        style={{ height: `${blackPercent}%` }}
-      >
-        {clamped < 0 && (
-          <span className="font-mono text-[10px] font-bold text-zinc-300 drop-shadow">
-            {displayScore}
-          </span>
-        )}
+      {/* Top Side Label */}
+      <span className="text-[9px] font-bold uppercase tracking-wider text-rose-400/90 leading-none">
+        Risk
+      </span>
+
+      {/* Vertical Bar */}
+      <div className="relative flex-1 w-8 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 shadow-inner flex flex-col justify-between">
+        {/* Risk / Black's section (Top) */}
+        <div
+          className="w-full bg-zinc-800 transition-all duration-300 ease-out flex items-start justify-center pt-1.5"
+          style={{ height: `${blackPercent}%` }}
+        >
+          {clamped < 0 && (
+            <span className="font-mono text-[10px] font-bold text-rose-300 drop-shadow">
+              {displayScore}
+            </span>
+          )}
+        </div>
+
+        {/* Safe / White's section (Bottom) */}
+        <div
+          className="w-full bg-zinc-100 transition-all duration-300 ease-out flex items-end justify-center pb-1.5"
+          style={{ height: `${whitePercent}%` }}
+        >
+          {clamped >= 0 && (
+            <span className="font-mono text-[10px] font-bold text-zinc-800 drop-shadow">
+              {displayScore}
+            </span>
+          )}
+        </div>
+
+        {/* Center 0.0 marker line */}
+        <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-red-500/40 pointer-events-none" />
       </div>
 
-      {/* White's section (Bottom) */}
-      <div
-        className="w-full bg-zinc-100 transition-all duration-300 ease-out flex items-end justify-center pb-1.5"
-        style={{ height: `${whitePercent}%` }}
-      >
-        {clamped >= 0 && (
-          <span className="font-mono text-[10px] font-bold text-zinc-800 drop-shadow">
-            {displayScore}
-          </span>
-        )}
-      </div>
+      {/* Bottom Side Label */}
+      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400/90 leading-none">
+        Safe
+      </span>
 
-      {/* Center 0.0 marker line */}
-      <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-red-500/40 pointer-events-none" />
+      {/* Hover Tooltip */}
+      <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-full ml-2.5 top-1/2 -translate-y-1/2 z-30 w-52 rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-[11px] text-zinc-200 shadow-xl">
+        <div className="font-semibold text-zinc-100 mb-0.5">
+          Code Health Score ({displayScore})
+        </div>
+        <p className="text-zinc-400 leading-snug">
+          Higher (+) = safer to merge. Lower (-) = higher regression or CI risk.
+        </p>
+      </div>
     </div>
   );
 }

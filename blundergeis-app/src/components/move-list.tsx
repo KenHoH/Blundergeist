@@ -1,168 +1,337 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
-import { ReviewMove } from "../types/review";
-import { getLabelBadgeStyle } from "./best-move-card";
+import React, { useRef, useEffect, useState, useMemo } from "react";
+import { ReviewMove, MoveLabel } from "../types/review";
+import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
 
 export interface MoveListProps {
   moves: ReviewMove[];
   currentIndex: number;
-  isPlaying: boolean;
+  repo?: string;
   onSelectMove: (index: number) => void;
-  onFirst: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onLast: () => void;
-  onTogglePlay: () => void;
-  onOpenSummary?: () => void;
 }
+
+type FilterMode = "all" | "issues";
+
+const ISSUE_LABELS = new Set<MoveLabel>(["Inaccuracy", "Mistake", "Blunder"]);
+
+const SEVERITY_RANK: Record<MoveLabel, number> = {
+  Blunder: 3,
+  Mistake: 2,
+  Inaccuracy: 1,
+  Good: 0,
+  Best: 0,
+  Brilliant: 0,
+};
 
 export function MoveList({
   moves,
   currentIndex,
-  isPlaying,
+  repo,
   onSelectMove,
-  onFirst,
-  onPrev,
-  onNext,
-  onLast,
-  onTogglePlay,
-  onOpenSummary,
 }: MoveListProps) {
-  const activeItemRef = useRef<HTMLButtonElement | null>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const activeItemRef = useRef<HTMLDivElement | null>(null);
+  const [filterMode, setFilterMode] = useState<FilterMode>("all");
+  const [showLegend, setShowLegend] = useState(false);
+  const [expandedPositions, setExpandedPositions] = useState<Record<number, boolean>>({});
+
+  const authorHandle = repo ? `@${repo.split("/")[0]}` : "@author";
+
+  const indexedMoves = useMemo(
+    () =>
+      moves.map((move, idx) => ({
+        move,
+        movePosition: idx + 1,
+      })),
+    [moves]
+  );
+
+  const issueCount = useMemo(
+    () => indexedMoves.filter(({ move }) => ISSUE_LABELS.has(move.label)).length,
+    [indexedMoves]
+  );
+
+  const filteredMoves = useMemo(() => {
+    if (filterMode === "issues") {
+      return indexedMoves.filter(({ move }) => ISSUE_LABELS.has(move.label));
+    }
+    return indexedMoves;
+  }, [indexedMoves, filterMode]);
+
+  const worstMovePosition = useMemo(() => {
+    if (indexedMoves.length === 0) return null;
+    let worst = indexedMoves[0];
+    for (const item of indexedMoves) {
+      const sevDiff =
+        SEVERITY_RANK[item.move.label] - SEVERITY_RANK[worst.move.label];
+      if (
+        sevDiff > 0 ||
+        (sevDiff === 0 && item.move.evalScore < worst.move.evalScore)
+      ) {
+        worst = item;
+      }
+    }
+    return worst.movePosition;
+  }, [indexedMoves]);
 
   useEffect(() => {
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({
+    const container = listContainerRef.current;
+    const activeItem = activeItemRef.current;
+    if (!container || !activeItem) return;
+
+    const itemTop = activeItem.offsetTop;
+    const itemBottom = itemTop + activeItem.offsetHeight;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+
+    if (itemTop < viewTop) {
+      container.scrollTo({ top: itemTop - 8, behavior: "smooth" });
+    } else if (itemBottom > viewBottom) {
+      container.scrollTo({
+        top: itemBottom - container.clientHeight + 8,
         behavior: "smooth",
-        block: "nearest",
       });
     }
-  }, [currentIndex]);
+  }, [currentIndex, filterMode]);
+
+  const toggleExpand = (pos: number) => {
+    setExpandedPositions((prev) => ({ ...prev, [pos]: !prev[pos] }));
+  };
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col h-[480px]">
+    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col h-[440px] overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 p-3.5">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-            Commits ({moves.length})
-          </span>
-          <span className="text-xs font-mono text-zinc-400">
-            {currentIndex}/{moves.length}
-          </span>
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-zinc-100 dark:border-zinc-800 p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+              Commits ({moves.length})
+            </span>
+            <span className="text-xs font-mono text-zinc-400">
+              {currentIndex === 0
+                ? "Start"
+                : `Move ${currentIndex} of ${moves.length}`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {worstMovePosition !== null && (
+              <button
+                type="button"
+                onClick={() => onSelectMove(worstMovePosition)}
+                className="px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-semibold transition cursor-pointer"
+                title={`Jump to worst move (Move ${worstMovePosition})`}
+              >
+                Jump to worst
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowLegend((prev) => !prev)}
+              className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${
+                showLegend
+                  ? "bg-zinc-700 border-zinc-500 text-zinc-100"
+                  : "bg-zinc-800/80 hover:bg-zinc-800 border-zinc-700 text-zinc-300"
+              }`}
+              aria-expanded={showLegend}
+            >
+              Legend
+            </button>
+          </div>
         </div>
-        {onOpenSummary && (
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-1.5">
           <button
-            onClick={onOpenSummary}
-            className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+            type="button"
+            onClick={() => setFilterMode("all")}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+              filterMode === "all"
+                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+            }`}
           >
-            <span>Report</span>
+            All ({moves.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setFilterMode("issues")}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+              filterMode === "issues"
+                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+            }`}
+          >
+            Inaccuracies / Mistakes ({issueCount})
+          </button>
+        </div>
+
+        {/* Collapsible Badge Legend */}
+        {showLegend && (
+          <div className="rounded-lg bg-zinc-950/90 border border-zinc-800 p-2.5 grid grid-cols-1 gap-1.5 text-xs">
+            {MOVE_LABEL_LEGEND.map((item) => (
+              <div key={item.label} className="flex items-center gap-2">
+                <div className="shrink-0">
+                  <MoveBadge label={item.label} />
+                </div>
+                <span className="text-zinc-400 text-[11px] leading-snug">
+                  {item.description}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
       {/* Scrubbable Moves List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800/60 p-1.5">
-        {/* Starting Position Row */}
-        <button
-          onClick={() => onSelectMove(0)}
-          className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between text-xs transition ${
-            currentIndex === 0
-              ? "bg-zinc-100 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100 ring-1 ring-zinc-300 dark:ring-zinc-700"
-              : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40 text-zinc-500"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <span>Initial State</span>
-          </span>
-          <span className="font-mono text-[11px] text-zinc-400">start</span>
-        </button>
+      <div
+        ref={listContainerRef}
+        className="relative flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"
+      >
+        {/* Starting Position Row (shown in All mode) */}
+        {filterMode === "all" && (
+          <div
+            ref={currentIndex === 0 ? activeItemRef : null}
+            className={`rounded-lg border transition ${
+              currentIndex === 0
+                ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
+                : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectMove(0)}
+              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-xs cursor-pointer"
+            >
+              <span
+                className={
+                  currentIndex === 0
+                    ? "font-bold text-zinc-50"
+                    : "text-zinc-300 font-medium"
+                }
+              >
+                PR Overview (Initial State)
+              </span>
+              <span className="font-mono text-xs text-zinc-400">start</span>
+            </button>
+          </div>
+        )}
 
         {/* Moves */}
-        {moves.map((m) => {
-          // Convert 0-based move index to 1-based position for the player
-          const movePosition = m.index + 1;
-          const isSelected = currentIndex === movePosition;
-          const badge = getLabelBadgeStyle(m.label);
+        {filteredMoves.length === 0 ? (
+          <div className="py-8 text-center text-xs text-zinc-500">
+            No inaccuracies, mistakes, or blunders in this PR.
+          </div>
+        ) : (
+          filteredMoves.map(({ move: m, movePosition }) => {
+            const isSelected = currentIndex === movePosition;
+            const isExpanded = Boolean(expandedPositions[movePosition]);
+            const diff = getDiffStats(m.codeSnippet);
 
-          return (
-            <button
-              key={m.index}
-              ref={isSelected ? activeItemRef : null}
-              onClick={() => onSelectMove(movePosition)}
-              className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-2 text-xs transition ${
-                isSelected
-                  ? "bg-zinc-100 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100 ring-1 ring-emerald-500/50"
-                  : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40 text-zinc-700 dark:text-zinc-300"
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-mono text-zinc-400 w-4 shrink-0 text-right">
-                  {m.index}.
-                </span>
-                <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 shrink-0">
-                  {m.san}
-                </span>
-                <span className="truncate text-zinc-500 dark:text-zinc-400 text-[11px]">
-                  {m.commitMessage}
-                </span>
+            return (
+              <div
+                key={`${m.commitSha}-${movePosition}`}
+                ref={isSelected ? activeItemRef : null}
+                className={`rounded-lg border transition ${
+                  isSelected
+                    ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
+                    : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2 px-3.5 py-3">
+                  {/* Primary clickable area: leads with commit message + metadata */}
+                  <button
+                    type="button"
+                    onClick={() => onSelectMove(movePosition)}
+                    className="flex-1 min-w-0 text-left flex flex-col gap-1.5 cursor-pointer"
+                  >
+                    {/* Commit Message (Primary) */}
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span
+                        className={`font-mono text-xs shrink-0 pt-0.5 ${
+                          isSelected
+                            ? "text-emerald-400 font-bold"
+                            : "text-zinc-500"
+                        }`}
+                      >
+                        {movePosition}.
+                      </span>
+                      <span
+                        className={`text-xs leading-snug line-clamp-2 ${
+                          isSelected
+                            ? "font-bold text-zinc-50"
+                            : "font-medium text-zinc-200"
+                        }`}
+                      >
+                        {m.commitMessage}
+                      </span>
+                    </div>
+
+                    {/* Secondary Metadata: SHA, Author, Diff Size, Chess SAN */}
+                    <div className="flex items-center flex-wrap gap-2 pl-5 text-[11px] text-zinc-400">
+                      <span className="font-mono text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded">
+                        {m.commitSha}
+                      </span>
+                      <span>{authorHandle}</span>
+                      {diff.lines.length > 0 && (
+                        <span className="font-mono">
+                          <span className="text-emerald-400">
+                            +{diff.additions}
+                          </span>{" "}
+                          <span className="text-rose-400">
+                            −{diff.deletions}
+                          </span>
+                        </span>
+                      )}
+                      <span
+                        className="font-mono text-[10px] text-zinc-500 bg-zinc-950/90 border border-zinc-800 px-1.5 py-0.5 rounded"
+                        title={`Board move: ${m.san}`}
+                      >
+                        {m.san}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Right side: Badge + Why toggle */}
+                  <div className="shrink-0 flex flex-col items-end gap-1.5">
+                    <MoveBadge label={m.label} />
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(movePosition)}
+                      aria-expanded={isExpanded}
+                      className="text-[11px] text-zinc-400 hover:text-zinc-200 font-medium px-1.5 py-0.5 rounded hover:bg-zinc-800 transition cursor-pointer"
+                    >
+                      {isExpanded ? "Hide ▴" : "Why ▾"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Expandable Classification Reason & Best Move */}
+                {isExpanded && (
+                  <div className="mx-3.5 mb-3 rounded-lg bg-zinc-950/80 border border-zinc-800 p-2.5 text-xs flex flex-col gap-1.5">
+                    <p className="text-zinc-300 leading-relaxed">
+                      <span className="font-semibold text-zinc-100">
+                        Why {m.label}:{" "}
+                      </span>
+                      {m.reason}
+                    </p>
+                    {m.bestMove ? (
+                      <p className="text-emerald-300 leading-relaxed">
+                        <span className="font-semibold">Best move was… </span>
+                        {m.bestMove}
+                      </p>
+                    ) : (
+                      <p className="text-zinc-500 text-[11px]">
+                        Optimal move played — no alternative change suggested.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold border ${badge.bg} ${badge.text} ${badge.border}`}
-                >
-                  <span>{badge.icon}</span>
-                  <span>{m.label}</span>
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Playback Controls Toolbar */}
-      <div className="border-t border-zinc-100 dark:border-zinc-800 p-2.5 bg-zinc-50 dark:bg-zinc-800/50 flex items-center justify-center gap-2 font-mono">
-        <button
-          onClick={onFirst}
-          disabled={currentIndex === 0}
-          className="px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-700 dark:text-zinc-300 text-xs font-bold"
-          title="First Move"
-        >
-          |&lt;
-        </button>
-        <button
-          onClick={onPrev}
-          disabled={currentIndex === 0}
-          className="px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-700 dark:text-zinc-300 text-xs font-bold"
-          title="Previous Move (Left Arrow)"
-        >
-          &lt;
-        </button>
-        <button
-          onClick={onTogglePlay}
-          className="px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white text-xs font-sans font-bold transition flex items-center gap-1"
-          title="Auto-Play (Space)"
-        >
-          {isPlaying ? "Pause" : "Play"}
-        </button>
-        <button
-          onClick={onNext}
-          disabled={currentIndex >= moves.length}
-          className="px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-700 dark:text-zinc-300 text-xs font-bold"
-          title="Next Move (Right Arrow)"
-        >
-          &gt;
-        </button>
-        <button
-          onClick={onLast}
-          disabled={currentIndex >= moves.length}
-          className="px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-700 dark:text-zinc-300 text-xs font-bold"
-          title="Final Move"
-        >
-          &gt;|
-        </button>
+            );
+          })
+        )}
       </div>
     </div>
   );
