@@ -482,6 +482,9 @@ function ReviewDashboard({
             moves={payload.moves}
             currentIndex={currentIndex}
             repo={payload.repo}
+            owner={payload.repo.split("/")[0]}
+            prNumber={payload.prNumber}
+            headSha={payload.headSha}
             onSelectMove={goToMove}
           />
         </div>

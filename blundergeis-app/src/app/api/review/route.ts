@@ -3,7 +3,6 @@ import { cached, redis } from "@/lib/cache";
 import { fetchPR } from "@/lib/github/fetch-pr";
 import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
-import { judgeCommit } from "@/lib/scoring/llm-judge";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
 import { matchGame, hasGameFor, maxPliesForOutcome } from "@/lib/chess/match-game";
 import { pgnToMoves } from "@/lib/chess/pgn-to-moves";
@@ -15,11 +14,10 @@ import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/gith
 // POST /api/review
 // Body: { url: "https://github.com/owner/repo/pull/42" }
 //
-// Pipeline (Gap fixes applied):
-//   #3 — headSha resolved from a short-TTL cache (1 GitHub call, not per request)
-//   #2 — LLM failure falls back to heuristic score, never kills the review
-//   #5 — LLM calls run in parallel via Promise.all
-//   Full payload cached for 1 hour keyed by owner/repo/pr/headSha
+// Pipeline:
+//   - headSha resolved from a short-TTL cache (1 GitHub call, not per request)
+//   - Scoring is heuristics-only. LLM explanations are on-demand via /api/explain.
+//   - Full payload cached for 1 hour keyed by owner/repo/pr/headSha
 // ---------------------------------------------------------------------------
 
 const PR_URL_RE = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/;
@@ -171,39 +169,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // ── Sequential LLM calls (avoids exceeding per-minute API quota) ──
-    // Firing all commits at once via Promise.all blows past the free-tier
-    // limit (5 requests/min) and causes every call to fail. Processing one
-    // commit at a time lets the retry logic in llm-judge.ts wait for the
-    // quota window to reset between commits.
+    // ── Heuristics-only scoring ──────────────────────────────────────────
+    // The LLM is never called during the main pipeline. Explanations are
+    // fetched on demand by the user (max 3) via POST /api/explain, which
+    // has its own budget tracking. This also completely avoids the Groq
+    // output-token-per-minute rate limit that killed batch scoring.
     const judgeResults: Array<LLMJudgeResult & { commitSha: string; index: number }> = [];
     for (const move of pr.moves) {
       const commitInput  = moveToCommitInput(move);
       const heuristicCtx = scoreCommit(commitInput);
 
-      let judgeResult: LLMJudgeResult;
-      try {
-        judgeResult = await judgeCommit(heuristicCtx);
-      } catch (err) {
-        // LLM exhausted retries or errored — fall back to heuristics.
-        // The review still completes; the reason field tells the user why.
-        console.warn(
-          `[api/review] LLM unavailable for ${move.commits[0].sha.slice(0, 8)}, ` +
-          `falling back to heuristic. Error: ${err instanceof Error ? err.message : String(err)}`
-        );
-        const needsBestMove = ["Inaccuracy", "Mistake", "Blunder"].includes(
-          heuristicCtx.heuristicLabel
-        );
-        judgeResult = {
-          label:     heuristicCtx.heuristicLabel,
-          evalScore: heuristicCtx.heuristicScore,
-          reason:    "LLM unavailable — heuristic score used (CI result, diff size, hindsight).",
-          bestMove:  needsBestMove
-            ? "Review this commit manually — automated suggestion unavailable."
-            : undefined,
-          codeSnippet: undefined,
-        };
-      }
+      const needsBestMove = ["Inaccuracy", "Mistake", "Blunder"].includes(
+        heuristicCtx.heuristicLabel
+      );
+      const judgeResult: LLMJudgeResult = {
+        label:     heuristicCtx.heuristicLabel,
+        evalScore: heuristicCtx.heuristicScore,
+        reason:    "Heuristic score only — select 'Why' on this commit to request an LLM explanation.",
+        bestMove:  needsBestMove
+          ? "Request an explanation to get a suggested fix."
+          : undefined,
+        codeSnippet: undefined,
+      };
 
       judgeResults.push({ ...judgeResult, commitSha: move.commits[0].sha, index: move.index });
     }

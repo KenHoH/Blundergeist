@@ -3,11 +3,15 @@
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import { ReviewMove, MoveLabel } from "../types/review";
 import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
+import { useExplainBudget, MAX_EXPLANATIONS } from "@/hooks/use-explain-budget";
 
 export interface MoveListProps {
   moves: ReviewMove[];
   currentIndex: number;
   repo?: string;
+  owner?: string;
+  prNumber?: number;
+  headSha?: string;
   onSelectMove: (index: number) => void;
 }
 
@@ -28,6 +32,9 @@ export function MoveList({
   moves,
   currentIndex,
   repo,
+  owner,
+  prNumber,
+  headSha,
   onSelectMove,
 }: MoveListProps) {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
@@ -35,6 +42,16 @@ export function MoveList({
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [showLegend, setShowLegend] = useState(false);
   const [expandedPositions, setExpandedPositions] = useState<Record<number, boolean>>({});
+
+  // ── Explain budget ────────────────────────────────────────────────────
+  // Gracefully degrade when params are missing (e.g. mock/demo mode).
+  const explainEnabled = Boolean(owner && prNumber && headSha);
+  const budget = useExplainBudget({
+    owner:    owner ?? "",
+    repo:     repo?.split("/")[1] ?? repo ?? "",
+    prNumber: prNumber ?? 0,
+    headSha:  headSha ?? "",
+  });
 
   const authorHandle = repo ? `@${repo.split("/")[0]}` : "@author";
 
@@ -167,6 +184,33 @@ export function MoveList({
           </button>
         </div>
 
+        {/* Explain budget notice */}
+        {explainEnabled && (
+          <div className={`flex items-center gap-1.5 text-[11px] font-medium rounded-md px-2.5 py-1.5 border ${
+            budget.exhausted
+              ? "bg-zinc-800/80 border-zinc-700 text-zinc-400"
+              : "bg-zinc-900/60 border-zinc-800 text-zinc-400"
+          }`}>
+            <span
+              aria-label={`${budget.used} of ${MAX_EXPLANATIONS} LLM explanations used`}
+              title="Click 'Why' on any commit to request an AI explanation. Limit: 3 per PR review."
+            >
+              🔍 Explanations:{" "}
+              <span className={budget.exhausted ? "text-zinc-500" : "text-emerald-400 font-bold"}>
+                {budget.used}/{MAX_EXPLANATIONS}
+              </span>
+            </span>
+            {budget.exhausted && (
+              <span className="text-zinc-500">— limit reached</span>
+            )}
+            {!budget.exhausted && (
+              <span className="text-zinc-600">
+                · {MAX_EXPLANATIONS - budget.used} remaining
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Collapsible Badge Legend */}
         {showLegend && (
           <div className="rounded-lg bg-zinc-950/90 border border-zinc-800 p-2.5 grid grid-cols-1 gap-1.5 text-xs">
@@ -228,6 +272,55 @@ export function MoveList({
             const isSelected = currentIndex === movePosition;
             const isExpanded = Boolean(expandedPositions[movePosition]);
             const diff = getDiffStats(m.codeSnippet);
+
+            // Explain budget state for this commit
+            const explainStatus = explainEnabled
+              ? budget.statuses[m.commitSha]
+              : undefined;
+            const isLoading    = explainStatus?.state === "loading";
+            const hasExplain   = explainStatus?.state === "done";
+            const explainError = explainStatus?.state === "error"
+              ? explainStatus.message
+              : explainStatus?.state === "rate_limited"
+              ? "Rate limited — try again in a moment"
+              : null;
+            // Why button disabled when: loading, budget exhausted (and not yet explained), or no explainEnabled
+            const whyDisabled =
+              !explainEnabled ||
+              isLoading ||
+              (!hasExplain && budget.exhausted);
+
+            const whyLabel = isLoading
+              ? "Loading…"
+              : isExpanded
+              ? "Hide ▴"
+              : budget.exhausted && !hasExplain
+              ? "3/3 used"
+              : "Why ▾";
+
+            const handleWhyClick = () => {
+              if (whyDisabled) return;
+              if (!hasExplain && !isLoading) {
+                // Not yet fetched — request explanation, then expand
+                budget.requestExplanation(m.commitSha).then(() => {
+                  setExpandedPositions((prev) => ({ ...prev, [movePosition]: true }));
+                });
+              } else {
+                // Already have result (or heuristic fallback) — just toggle
+                setExpandedPositions((prev) => ({
+                  ...prev,
+                  [movePosition]: !prev[movePosition],
+                }));
+              }
+            };
+
+            // The reason + bestMove to display: prefer LLM result, else heuristic string
+            const displayReason = hasExplain
+              ? (explainStatus as { state: "done"; result: { reason: string } }).result.reason
+              : m.reason;
+            const displayBestMove = hasExplain
+              ? (explainStatus as { state: "done"; result: { bestMove?: string } }).result.bestMove
+              : m.bestMove;
 
             return (
               <div
@@ -298,11 +391,25 @@ export function MoveList({
                     <MoveBadge label={m.label} />
                     <button
                       type="button"
-                      onClick={() => toggleExpand(movePosition)}
+                      onClick={handleWhyClick}
                       aria-expanded={isExpanded}
-                      className="text-[11px] text-zinc-400 hover:text-zinc-200 font-medium px-1.5 py-0.5 rounded hover:bg-zinc-800 transition cursor-pointer"
+                      disabled={whyDisabled}
+                      title={
+                        budget.exhausted && !hasExplain
+                          ? "3/3 AI explanations used for this PR"
+                          : !explainEnabled
+                          ? "Explanations not available in demo mode"
+                          : "Request an AI explanation for this commit"
+                      }
+                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded transition ${
+                        whyDisabled
+                          ? "text-zinc-600 cursor-not-allowed opacity-60"
+                          : isLoading
+                          ? "text-amber-400 cursor-wait animate-pulse"
+                          : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+                      }`}
                     >
-                      {isExpanded ? "Hide ▴" : "Why ▾"}
+                      {whyLabel}
                     </button>
                   </div>
                 </div>
@@ -310,21 +417,30 @@ export function MoveList({
                 {/* Expandable Classification Reason & Best Move */}
                 {isExpanded && (
                   <div className="mx-3.5 mb-3 rounded-lg bg-zinc-950/80 border border-zinc-800 p-2.5 text-xs flex flex-col gap-1.5">
-                    <p className="text-zinc-300 leading-relaxed">
-                      <span className="font-semibold text-zinc-100">
-                        Why {m.label}:{" "}
-                      </span>
-                      {m.reason}
-                    </p>
-                    {m.bestMove ? (
-                      <p className="text-emerald-300 leading-relaxed">
-                        <span className="font-semibold">Best move was… </span>
-                        {m.bestMove}
-                      </p>
+                    {explainError ? (
+                      <p className="text-rose-400 leading-relaxed">{explainError}</p>
                     ) : (
-                      <p className="text-zinc-500 text-[11px]">
-                        Optimal move played — no alternative change suggested.
-                      </p>
+                      <>
+                        <p className="text-zinc-300 leading-relaxed">
+                          <span className="font-semibold text-zinc-100">
+                            Why {m.label}:{" "}
+                          </span>
+                          {displayReason}
+                        </p>
+                        {displayBestMove ? (
+                          <p className="text-emerald-300 leading-relaxed">
+                            <span className="font-semibold">Best move was… </span>
+                            {displayBestMove}
+                          </p>
+                        ) : (
+                          <p className="text-zinc-500 text-[11px]">
+                            Optimal move played — no alternative change suggested.
+                          </p>
+                        )}
+                        {hasExplain && (
+                          <p className="text-zinc-600 text-[10px] mt-0.5">AI explanation</p>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
