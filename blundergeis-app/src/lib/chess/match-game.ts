@@ -48,6 +48,53 @@ function countPlies(pgn: string): number {
   return chess.history().length;
 }
 
+// ---------------------------------------------------------------------------
+// Availability check
+// ---------------------------------------------------------------------------
+
+/**
+ * Strictly validates that the game library contains a complete game
+ * matching the PR outcome with at least `commitCount` plies.
+ *
+ * Unlike matchGame(), this performs NO relaxation passes: the game must
+ * genuinely end in the requested outcome (white win / black mate / draw)
+ * and be long enough to map every PR move (the final commit always lands
+ * on the game's terminal ply).
+ *
+ * Use this BEFORE running the scoring pipeline so an unrepresentable PR
+ * fails fast instead of producing a mismatched board.
+ *
+ * @param commitCount - Number of PR moves/commits (clamped 3–10)
+ * @param outcome     - PR outcome from the Truth Layer
+ * @returns true if a suitable game exists in the library
+ */
+export function hasGameFor(commitCount: number, outcome: Outcome): boolean {
+  const games = gamesData.games as GameEntry[];
+  const targetOutcome = normalizeOutcome(outcome);
+  const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
+
+  return games.some(
+    (g) => g.outcome === targetOutcome && countPlies(g.pgn) >= clampedCount
+  );
+}
+
+/**
+ * Returns the highest ply count available in the library for a given
+ * outcome (null if no games exist for that outcome).
+ */
+export function maxPliesForOutcome(outcome: Outcome): number | null {
+  const games = gamesData.games as GameEntry[];
+  const targetOutcome = normalizeOutcome(outcome);
+  const plies = games
+    .filter((g) => g.outcome === targetOutcome)
+    .map((g) => countPlies(g.pgn));
+  return plies.length > 0 ? Math.max(...plies) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Game selection
+// ---------------------------------------------------------------------------
+
 /**
  * Picks a complete PGN game from games.json that matches the PR outcome and
  * has enough plies for the commit count, preferring the closest length.

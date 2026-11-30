@@ -5,7 +5,7 @@ import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
 import { judgeCommit } from "@/lib/scoring/llm-judge";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
-import { matchGame } from "@/lib/chess/match-game";
+import { matchGame, hasGameFor, maxPliesForOutcome } from "@/lib/chess/match-game";
 import { pgnToMoves } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
 import type { GameReviewPayload, ReviewMove, MoveLabel } from "@/types/review";
@@ -131,6 +131,46 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // ── Cache miss: run the full pipeline ────────────────────────────────
     const pr = await fetchPR(owner, repo, prNumber);
 
+    // ── Validate: at least one gradable commit survived merge-commit filtering ──
+    if (pr.moves.length === 0) {
+      const mergeOnly = pr.rawCommitCount > 0 && pr.totalCommits === 0;
+      return NextResponse.json(
+        {
+          error: mergeOnly
+            ? `PR #${prNumber} has ${pr.rawCommitCount} commit${pr.rawCommitCount === 1 ? "" : "s"} but all are merge commits or empty. There are no gradable commits to review.`
+            : `PR #${prNumber} has no commits to review.`,
+        },
+        { status: 422 }
+      );
+    }
+
+    // ── Validate: chess library covers the commit count + likely outcome ──
+    // We can't know the final outcome until scoring runs, but we can check
+    // whether the library has ANY game long enough for this many moves for
+    // at least one outcome. If not, no amount of scoring can produce a valid
+    // board, so we reject early rather than wasting LLM calls.
+    const moveCount = pr.moves.length;
+    const hasAnyGame =
+      hasGameFor(moveCount, "white_win") ||
+      hasGameFor(moveCount, "black_mate") ||
+      hasGameFor(moveCount, "draw");
+
+    if (!hasAnyGame) {
+      const coverage = (["white_win", "black_mate", "draw"] as const)
+        .map((o) => maxPliesForOutcome(o))
+        .filter((p): p is number => p !== null);
+      const longest = coverage.length > 0 ? Math.max(...coverage) : 0;
+      return NextResponse.json(
+        {
+          error:
+            `No chess game in the library can represent this PR: ${moveCount} moves required, ` +
+            `but the longest game has ${longest} plies. PRs are grouped to 3–10 board moves; ` +
+            `add a longer game to src/lib/chess/games.json to support this PR.`,
+        },
+        { status: 422 }
+      );
+    }
+
     // ── Sequential LLM calls (avoids exceeding per-minute API quota) ──
     // Firing all commits at once via Promise.all blows past the free-tier
     // limit (5 requests/min) and causes every call to fail. Processing one
@@ -176,6 +216,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const outcome = outcomeSignalToPayload(pr.outcomeSignal, detectRecovery(labels), pr.prState);
 
     // ── Chess show layer ──────────────────────────────────────────────────
+    // Final guard: verify the library has a game for the computed outcome
+    // at the exact move count. This should not fail (the upfront check
+    // passed and matchGame has fallbacks), but we surface a clear error
+    // if the library is somehow missing a needed entry.
+    if (!hasGameFor(pr.moves.length, outcome)) {
+      console.warn(
+        `[api/review] No exact game for outcome=${outcome} moveCount=${pr.moves.length}; matchGame fallback will fire`
+      );
+    }
     const pgn        = matchGame(pr.moves.length, outcome, prNumber);
     const chessMoves = pgnToMoves(pgn, labels);
 
