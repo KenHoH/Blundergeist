@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ReviewMove, MoveLabel, GameReviewPayload } from "../types/review";
+import { CommitDiffModal } from "./commit-diff-modal";
 
 export interface BestMoveCardProps {
   move: ReviewMove | null;
@@ -217,6 +218,7 @@ function getCiStatusSummary(outcome: GameReviewPayload["outcome"]): {
 
 export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
+  const [isDiffOpen, setIsDiffOpen] = useState(false);
 
   if (!move) {
     const owner = payload?.repo.split("/")[0] ?? "author";
@@ -359,7 +361,7 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
         </div>
       )}
 
-      {/* Commit Diff Section (always shown for selected commit) */}
+      {/* Commit Diff: opens a side-by-side popup on this same page */}
       <div className="rounded-lg border border-zinc-800 bg-zinc-950/90 overflow-hidden">
         <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-800 bg-zinc-900/70 text-[11px]">
           <div className="flex items-center gap-2">
@@ -384,36 +386,25 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
           )}
         </div>
 
-        {diff.lines.length > 0 ? (
-          <div className="p-2.5 font-mono text-[11px] overflow-x-auto text-zinc-100 leading-normal max-h-48 overflow-y-auto">
-            {diff.lines.map((line, i) => {
-              const isAdd = line.startsWith("+");
-              const isDel = line.startsWith("-");
-              const isHeader = line.startsWith("@@");
-              return (
-                <div
-                  key={i}
-                  className={
-                    isHeader
-                      ? "text-cyan-400/90 font-semibold pb-1"
-                      : isAdd
-                        ? "text-emerald-400 bg-emerald-950/40 -mx-2.5 px-2.5"
-                        : isDel
-                          ? "text-rose-400 bg-rose-950/40 -mx-2.5 px-2.5"
-                          : "text-zinc-400"
-                  }
-                >
-                  {line}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="p-3 text-xs text-zinc-500">
-            No inline diff hunk available for this commit.
-          </div>
-        )}
+        <div className="p-3">
+          <button
+            type="button"
+            disabled={diff.lines.length === 0}
+            onClick={() => setIsDiffOpen(true)}
+            className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white font-semibold py-2 text-xs transition"
+          >
+            {diff.lines.length === 0 ? "No diff available" : "View Code Diff"}
+          </button>
+        </div>
       </div>
+
+      <CommitDiffModal
+        isOpen={isDiffOpen}
+        onClose={() => setIsDiffOpen(false)}
+        codeSnippet={move.codeSnippet}
+        commitSha={move.commitSha}
+        commitMessage={move.commitMessage}
+      />
     </div>
   );
 }
