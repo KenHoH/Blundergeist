@@ -1,9 +1,15 @@
 "use client";
 
+import type React from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { PrInputForm } from "../components/pr-input-form";
 import { HeroPreview } from "../components/hero-preview";
+import { HauntedBackground } from "../components/haunted-background";
+import { VampireBats } from "../components/vampire-bats";
+import { HalloweenDecorations } from "../components/halloween-decorations";
 import { MoveBadge } from "../components/best-move-card";
+import { enterDelay, useEnterAnimations } from "../hooks/use-enter-animations";
 
 const REPO_URL = "https://github.com/KenHoH/Blundergeist";
 
@@ -70,11 +76,47 @@ const STEPS = [
   { title: "Review the game", body: "Jump to the blunders, read the diff, and see the better move." },
 ];
 
-export default function Home() {
+const SCORE_INPUTS = [
+  "CI checks passing or failing",
+  "Diff size and complexity",
+  "Number of files touched",
+  "Later reverts or fix-up commits",
+  "An AI review that cites the diff",
+];
+
+const DATA_NOTES = [
+  "Works with public repositories, no sign-up",
+  "Commit diffs are sent to an AI model for grading",
+  "Results are cached for up to an hour",
+];
+
+function CheckIcon() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-100">
+    <svg className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 12 5 5 9-10" />
+    </svg>
+  );
+}
+
+function DotIcon() {
+  return <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500" aria-hidden="true" />;
+}
+
+// Shown only without JavaScript: scroll-triggered sections would otherwise stay hidden.
+const NO_JS_ENTER = "<style>[data-enter]{opacity:1!important;animation:none!important}</style>";
+
+export default function Home() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEnterAnimations(rootRef);
+
+  return (
+    <div ref={rootRef} className="relative isolate flex min-h-screen flex-col bg-zinc-950 text-zinc-100 selection:bg-blood-500/30 selection:text-blood-100">
+      <HauntedBackground />
+      <HalloweenDecorations />
+      <noscript dangerouslySetInnerHTML={{ __html: NO_JS_ENTER }} />
+
       {/* Navigation */}
-      <header className="border-b border-zinc-900">
+      <header data-enter="down" className="border-b border-blood-950/70">
         <div className={`${CONTAINER} flex h-14 items-center justify-between`}>
           <Link href="/" className={`flex items-center gap-2 rounded-md ${FOCUS_RING}`}>
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-400 text-zinc-950">
@@ -114,12 +156,13 @@ export default function Home() {
               Game review for pull requests
             </p>
             <h1
-              className="max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-50 sm:text-5xl xl:text-[3.5rem]"
-              style={{ textWrap: "balance" }}
+              data-enter="up"
+              style={{ ...enterDelay(120), textWrap: "balance" }}
+              className="max-w-2xl text-4xl font-semibold leading-[1.1] tracking-tight text-zinc-50 sm:text-[2.75rem] xl:text-5xl 2xl:text-[3.25rem]"
             >
               Every commit is a move. Find the blunders before you merge.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+            <p data-enter="up" style={enterDelay(260)} className="mt-5 max-w-[44rem] text-base leading-relaxed text-pretty text-zinc-300 sm:text-lg">
               BlunderGeist scores each commit in a GitHub PR and replays the
               whole thing as a chess game.
             </p>
@@ -128,7 +171,12 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex min-w-0 justify-center lg:justify-end">
+          <div data-enter="scale" style={enterDelay(480)} className="relative isolate flex min-w-0 justify-center lg:justify-end">
+            {/* Soft crimson glow that lifts the preview off the page background */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-5 -inset-y-10 -z-10 sm:-inset-x-6 bg-[radial-gradient(closest-side,rgba(220,38,50,0.28),rgba(92,11,19,0.18)_55%,transparent)] blur-2xl lg:-right-10"
+            />
             <HeroPreview />
           </div>
         </section>
@@ -140,10 +188,13 @@ export default function Home() {
               Features
             </h2>
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:gap-6">
-              {FEATURES.map((f) => (
+              {FEATURES.map((f, i) => (
                 <li
                   key={f.title}
-                  className="flex flex-col gap-5 rounded-xl border border-zinc-900 bg-zinc-900/40 p-5"
+                  data-enter="up"
+                  data-enter-on="view"
+                  style={enterDelay(i * 100)}
+                  className="group flex flex-col rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-5 transition-colors duration-200 hover:border-zinc-700 hover:bg-zinc-900/70"
                 >
                   <div className="flex h-7 items-center">{f.visual}</div>
                   <div>
@@ -163,17 +214,17 @@ export default function Home() {
           className="scroll-mt-4 border-t border-zinc-900"
         >
           <div className={`${CONTAINER} py-12 md:py-16`}>
-            <h2 id="how-heading" className="text-2xl font-semibold tracking-tight text-zinc-50">
+            <h2 id="how-heading" data-enter="up" data-enter-on="view" className="font-display text-2xl font-semibold text-zinc-50">
               How it works
             </h2>
-            <p className="mt-2 text-sm text-zinc-400 sm:text-base">
-              The score comes from real PR signals. The board only illustrates it.
+            <p data-enter="up" data-enter-on="view" style={enterDelay(80)} className="mt-2 max-w-xl text-base leading-relaxed text-zinc-400">
+              From a pull request link to a graded review in three steps.
             </p>
 
             <ol className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="relative flex gap-4 md:flex-col md:gap-4">
-                  {/* Connector line between steps (desktop) */}
+                <li key={step.title} data-enter="up" data-enter-on="view" style={enterDelay(i * 110)} className="relative">
+                  {/* Connector between step cards (desktop) */}
                   {i < STEPS.length - 1 && (
                     <span
                       aria-hidden="true"
@@ -191,19 +242,34 @@ export default function Home() {
               ))}
             </ol>
 
-            <dl className="mt-10 grid grid-cols-1 gap-6 border-t border-zinc-900 pt-8 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="font-medium text-zinc-200">Scored</dt>
-                <dd className="mt-1 leading-relaxed text-zinc-400">
-                  CI results, diff size and complexity, files touched,
-                  revert/fix follow-ups, and an AI rubric that cites the diff.
-                </dd>
+            {/* Scoring + data details */}
+            <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
+              <div data-enter="up" data-enter-on="view" className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
+                <h3 className="text-base font-semibold text-zinc-50">What the score is based on</h3>
+                <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm text-zinc-200 sm:grid-cols-2">
+                  {SCORE_INPUTS.map((item) => (
+                    <li key={item} className="flex gap-2.5">
+                      <CheckIcon />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-5 border-t border-zinc-800 pt-4 text-sm leading-relaxed text-zinc-400">
+                  <span className="font-medium text-zinc-200">The chess board is only a visual.</span>{" "}
+                  Positions are picked to match the score. They never change it.
+                </p>
               </div>
-              <div>
-                <dt className="font-medium text-zinc-200">Not scored</dt>
-                <dd className="mt-1 leading-relaxed text-zinc-400">
-                  Chess positions. They visualize the result and never change it.
-                </dd>
+
+              <div data-enter="up" data-enter-on="view" style={enterDelay(110)} className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
+                <h3 className="text-base font-semibold text-zinc-50">Your data</h3>
+                <ul className="mt-4 flex flex-col gap-2.5 text-sm text-zinc-200">
+                  {DATA_NOTES.map((item) => (
+                    <li key={item} className="flex gap-2.5">
+                      <DotIcon />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
               <div>
                 <dt className="font-medium text-zinc-200">Data</dt>
@@ -217,7 +283,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-zinc-900">
+      <footer data-enter="up" data-enter-on="view" className="border-t border-zinc-900">
         <div className={`${CONTAINER} flex items-center justify-between py-6 text-xs text-zinc-500`}>
           <span>BlunderGeist</span>
           <a

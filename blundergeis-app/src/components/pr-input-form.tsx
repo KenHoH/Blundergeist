@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { enterDelay } from "../hooks/use-enter-animations";
 
 interface ParsedPr {
   owner: string;
@@ -128,7 +129,14 @@ export function PrInputForm() {
         aria-busy={busy}
         className="flex w-full flex-col gap-2 sm:flex-row"
       >
-        <div className="relative min-w-0 flex-1">
+        <div data-enter="up" style={enterDelay(380)} className="group relative min-w-0 flex-1">
+          <span
+            className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
+              error ? "text-rose-400" : parsed ? "text-emerald-400" : "text-zinc-400 group-focus-within:text-zinc-100"
+            }`}
+          >
+            <GitHubMark className="h-4.5 w-4.5" />
+          </span>
           <label htmlFor="pr-url" className="sr-only">
             GitHub pull request URL
           </label>
@@ -173,7 +181,12 @@ export function PrInputForm() {
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-400 px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 active:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-disabled={buttonState === "empty" || undefined}
+          aria-describedby={error ? statusId : undefined}
+          data-state={buttonState}
+          data-enter="pop"
+          style={enterDelay(480)}
+          className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${BUTTON_STYLES[buttonState]}`}
         >
           {busy && (
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-950 border-t-transparent" aria-hidden="true" />
@@ -209,8 +222,8 @@ export function PrInputForm() {
 
       {/* Example PRs: fill the input, never submit */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] font-medium text-zinc-400">Try an example:</span>
-        {EXAMPLES.map((ex) => {
+        <span data-enter="fade" style={enterDelay(580)} className="text-[13px] font-medium text-zinc-400">Try an example:</span>
+        {EXAMPLES.map((ex, i) => {
           const isSelected = url.trim() === ex.url;
           return (
             <button
@@ -219,7 +232,9 @@ export function PrInputForm() {
               onClick={() => fillExample(ex.url)}
               disabled={busy}
               aria-pressed={isSelected}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:cursor-not-allowed disabled:opacity-50 ${
+              data-enter="up"
+              style={enterDelay(640 + i * 70)}
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-500/60 disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
                   ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300"
                   : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 hover:text-emerald-300"

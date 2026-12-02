@@ -39,3 +39,224 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Vampire theme: bats drifting across the hero. Decorative only. */
+@keyframes bg-bat-drift {
+  0% { transform: translate3d(0, 0, 0) scale(var(--bat-scale, 1)); opacity: 0; }
+  10% { opacity: var(--bat-opacity, 0.5); }
+  50% { transform: translate3d(var(--bat-dx, 120px), var(--bat-dy, -30px), 0) scale(var(--bat-scale, 1)); }
+  90% { opacity: var(--bat-opacity, 0.5); }
+  100% { transform: translate3d(calc(var(--bat-dx, 120px) * 2), 0, 0) scale(var(--bat-scale, 1)); opacity: 0; }
+}
+@keyframes bg-bat-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.45); }
+}
+.bg-bat {
+  animation: bg-bat-drift var(--bat-dur, 18s) linear var(--bat-delay, 0s) infinite;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.bg-bat > svg {
+  animation: bg-bat-flap 0.5s ease-in-out infinite;
+  transform-origin: 50% 40%;
+}
+/* Reduced motion: bats hang still, faintly visible. */
+@media (prefers-reduced-motion: reduce) {
+  .bg-bat,
+  .bg-bat > svg {
+    animation: none !important;
+  }
+  .bg-bat {
+    opacity: calc(var(--bat-opacity, 0.5) * 0.6);
+    transform: scale(var(--bat-scale, 1));
+  }
+}
+
+/* ── Halloween decorations (landing page) ───────────────────────────────── */
+/* Illustrations live in two fixed rails: the empty gutters beside the page
+   container (max-w-7xl / 2xl:max-w-[88rem] with px-8 / lg:px-10). Every
+   piece is placed inside its rail so it stops short of the content column.
+   16px is taken off 100vw for a classic scrollbar. Decorative only — see
+   src/components/halloween-decorations.tsx. */
+.hw-layer {
+  --hw-rail: 0px;
+  display: none;
+}
+.hw-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--hw-rail);
+}
+.hw-rail--left { left: 0; }
+.hw-rail--right { right: 0; }
+
+.hw-item {
+  display: none;
+  position: absolute;
+  width: var(--hw-w);
+  /* Share of the rail's free width, but always 12px clear of the content.
+     In narrow rails this goes negative and the piece peeks in from the edge. */
+  --hw-off: min(calc((var(--hw-rail) - var(--hw-w)) * var(--hw-pos)), calc(var(--hw-rail) - var(--hw-w) - 12px));
+  transform: rotate(var(--hw-rot)) scaleX(var(--hw-flip));
+}
+.hw-rail--left .hw-item { left: var(--hw-off); }
+.hw-rail--right .hw-item { right: var(--hw-off); }
+
+.hw-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The art is black-outlined; a pale rim and a faint crimson glow keep the
+     black pieces (cat, hat, bats, web) readable on the near-black page. */
+  filter: drop-shadow(0 0 1px rgba(255, 232, 226, 0.55))
+    drop-shadow(0 0 1px rgba(255, 232, 226, 0.3))
+    drop-shadow(0 6px 14px rgba(220, 38, 50, 0.3));
+}
+
+/* Tablet: only the four corner-ish pieces, small and dimmed. */
+@media (min-width: 768px) {
+  .hw-layer { display: block; --hw-rail: 32px; opacity: 0.7; }
+  .hw-tier-1 { display: block; }
+}
+/* Laptop: add the cobweb and witch hat. */
+@media (min-width: 1024px) {
+  .hw-layer { --hw-rail: 40px; opacity: 0.8; }
+  .hw-tier-2 { display: block; }
+}
+@media (min-width: 1280px) {
+  .hw-layer { --hw-rail: max(40px, calc((100vw - 16px - 1280px) / 2 + 40px)); }
+}
+/* Desktop with real gutters: the full set. */
+@media (min-width: 1400px) {
+  .hw-layer { opacity: 0.95; }
+  .hw-tier-3 { display: block; }
+}
+@media (min-width: 1536px) {
+  .hw-layer { --hw-rail: calc((100vw - 16px - 1408px) / 2 + 40px); }
+}
+
+/* Motion: slow, small loops. Each piece sets its own duration and delay. */
+.hw-anim {
+  display: block;
+  animation: none var(--hw-dur, 8s) ease-in-out var(--hw-delay, 0s) infinite;
+  will-change: transform;
+}
+.hw-float { animation-name: hw-float; }
+.hw-bob { animation-name: hw-bob; }
+.hw-flutter { animation-name: hw-flutter; }
+.hw-sway { animation-name: hw-sway; }
+.hw-drift { animation-name: hw-drift; }
+/* Cat: a small head tilt, pivoting where it sits. */
+.hw-tilt { animation-name: hw-tilt; transform-origin: 50% 100%; }
+/* Spider: dangles from its silk, slowly lowering and climbing while it sways. */
+.hw-dangle {
+  animation-name: hw-dangle;
+  transform-origin: 50% calc(-1 * var(--hw-thread, 0px));
+}
+
+/* Silk line the spider hangs from (reaches up into the cobweb). */
+.hw-thread { position: relative; }
+.hw-thread::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.75px);
+  bottom: calc(100% - 4px);
+  width: 1.5px;
+  height: calc(var(--hw-thread) + 16px);
+  background: linear-gradient(to top, rgba(255, 232, 226, 0.5), rgba(255, 232, 226, 0.08));
+}
+
+@keyframes hw-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-12px) rotate(2deg); }
+}
+@keyframes hw-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(-2deg); }
+}
+@keyframes hw-flutter {
+  0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+  25% { transform: translate(6px, -8px) rotate(2deg); }
+  50% { transform: translate(-2px, -14px) rotate(5deg); }
+  75% { transform: translate(-6px, -6px) rotate(-1deg); }
+}
+@keyframes hw-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes hw-drift {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+@keyframes hw-tilt {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  80% { transform: rotate(-3deg); }
+  90% { transform: rotate(1deg); }
+}
+@keyframes hw-dangle {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(14px) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-anim { animation: none !important; }
+}
+@media print {
+  .hw-layer { display: none !important; }
+}
+
+/* ── Entrance animations (landing page) ─────────────────────────────────── */
+/* Declared in markup with data-enter; driven by src/hooks/use-enter-animations.ts.
+   Opacity and transform only, so nothing reflows. Without data-enter-on they
+   play on first paint as a short staggered intro; data-enter-on="view" waits
+   for the element to scroll into view and plays once. data-enter-done removes
+   the animation afterwards so it never replays. Reduced motion: none of this
+   applies and everything is simply visible. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter] {
+    animation-duration: var(--enter-dur, 620ms);
+    animation-timing-function: cubic-bezier(0.22, 0.75, 0.25, 1);
+    animation-delay: var(--enter-delay, 0ms);
+    animation-fill-mode: both;
+  }
+  [data-enter="up"] { animation-name: enter-up; }
+  [data-enter="down"] { animation-name: enter-down; --enter-dur: 520ms; }
+  [data-enter="fade"] { animation-name: enter-fade; --enter-dur: 520ms; }
+  [data-enter="scale"] { animation-name: enter-scale; --enter-dur: 760ms; }
+  [data-enter="pop"] { animation-name: enter-pop; --enter-dur: 480ms; }
+
+  [data-enter][data-enter-on="view"]:not([data-entered]) {
+    animation: none;
+    opacity: 0;
+  }
+  [data-enter][data-enter-done] {
+    animation: none;
+  }
+}
+
+@keyframes enter-up {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-down {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes enter-scale {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-pop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@media print {
+  [data-enter] { animation: none !important; opacity: 1 !important; }
+}
