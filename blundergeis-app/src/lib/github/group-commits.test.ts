@@ -126,4 +126,21 @@ describe("groupCommits", () => {
     expect(totalCommits).toBe(20);
     expect(moves.length).toBeLessThanOrEqual(10);
   });
+
+  it("retains budget-trimmed patch text in combinedDiff for multi-commit PRs", () => {
+    const commits = [makeCommit("b0", 1), makeCommit("b1", 1), makeCommit("b2", 1)];
+    commits[1].files[0] = {
+      path: "src/large.ts",
+      previousPath: null,
+      status: "modified",
+      additions: 300,
+      deletions: 100,
+      patch: "@@ -1,3 +1,3 @@\n-old\n+new",
+      omitted: true,
+      omittedReason: "budget",
+    };
+
+    const moves = groupCommits(commits);
+    expect(moves[1].combinedDiff).toBe("@@ -1,3 +1,3 @@\n-old\n+new");
+  });
 });
