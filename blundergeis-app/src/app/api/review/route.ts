@@ -118,7 +118,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:${owner}:${repo}:${prNumber}:${headSha}`;
+    const payloadKey = `review:v2:${owner}:${repo}:${prNumber}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -142,7 +142,30 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // ── Validate: chess library covers the commit count + likely outcome ──
+    // ── Validate: moves count is consistent with the gradable commit count ──
+    // For 3–10 gradable commits, grouping maps one commit per move, so the
+    // move count must equal the commit count. A mismatch means the grouping
+    // layer is out of sync with the fetch layer.
+    if (
+      pr.totalCommits >= 3 &&
+      pr.totalCommits <= 10 &&
+      pr.moves.length !== pr.totalCommits
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            `Internal consistency error: ${pr.totalCommits} gradable commits ` +
+            `produced ${pr.moves.length} moves (expected a 1:1 mapping for 3–10 commits).`,
+        },
+        { status: 500 }
+      );
+    }
+
+    // ── Validate: chess library covers the gradable commit count + likely outcome ──
+    // totalCommits = commits on the PR excluding merge commits and empty
+    // commits. The board needs one ply per grouped move; grouping maps
+    // 3–10 commits 1:1 onto moves, 1–2 commits split by file/hunk, and
+    // >10 commits into 10 buckets — so moves.length is always 3–10.
     // We can't know the final outcome until scoring runs, but we can check
     // whether the library has ANY game long enough for this many moves for
     // at least one outcome. If not, no amount of scoring can produce a valid
@@ -161,8 +184,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json(
         {
           error:
-            `No chess game in the library can represent this PR: ${moveCount} moves required, ` +
-            `but the longest game has ${longest} plies. PRs are grouped to 3–10 board moves; ` +
+            `No chess game in the library can represent this PR: ${moveCount} board moves required ` +
+            `(${pr.totalCommits} gradable commits after excluding merge/empty commits, ` +
+            `grouped to ${moveCount} moves), but the longest game has ${longest} plies. ` +
+            `PRs are grouped to 3–10 board moves; ` +
             `add a longer game to src/lib/chess/games.json to support this PR.`,
         },
         { status: 422 }
@@ -189,7 +214,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         bestMove:  needsBestMove
           ? "Request an explanation to get a suggested fix."
           : undefined,
-        codeSnippet: undefined,
+        codeSnippet: move.combinedDiff || undefined,
       };
 
       judgeResults.push({ ...judgeResult, commitSha: move.commits[0].sha, index: move.index });
@@ -230,6 +255,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         reason:      judge.reason,
         bestMove:    judge.bestMove,
         codeSnippet: judge.codeSnippet,
+        // Diff transparency
+        filesOmitted:   move.filesOmitted,
+        linesTruncated: move.linesTruncated,
         // Show Layer
         fen:        chess.fen,
         san:        chess.san,

@@ -16,6 +16,9 @@ export interface ReviewMove {
   reason: string;         // Concise explanation citing diff/CI
   bestMove?: string;      // Suggested fix (required for Inaccuracy/Mistake/Blunder)
   codeSnippet?: string;   // Relevant diff hunk for Shiki rendering
+  // Diff transparency — forwarded from NormalizedMove so the UI can warn
+  filesOmitted: number;   // files dropped by denylist/budget (0 = nothing dropped)
+  linesTruncated: number; // chars cut to meet the 6000-char cap (0 = no truncation)
   // Show Layer
   fen: string;            // Board FEN after this move
   san: string;            // Standard Algebraic Notation (e.g., "Qh5#")
