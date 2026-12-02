@@ -127,9 +127,12 @@ export async function fetchPR(
 
   const rawCommitCount = rawCommits.length;
 
-  // Filter noise: merge commits and empty commits
+  // Filter noise: merge commits (detected by message prefix).
+  // Empty commits are detected below from the full commit detail —
+  // pulls.listCommits does not return `stats` on its items, so the
+  // empty check cannot be done here.
   const meaningfulCommits = rawCommits.filter(
-    (c) => !c.commit.message.startsWith("Merge ") && (c.stats?.total ?? 1) > 0
+    (c) => !c.commit.message.startsWith("Merge ")
   );
 
   // ── 3. Per-commit files + CI ──────────────────────────────────────────────
@@ -170,6 +173,11 @@ export async function fetchPR(
       },
       TTL_CI_STATUS
     );
+
+    // Empty commits (zero additions + deletions) are not gradable and must
+    // not count toward totalCommits. stats comes from the full commit
+    // detail, not from the list endpoint.
+    if ((detail.stats?.total ?? 0) === 0) continue;
 
     const rawFiles = detail.files ?? [];
     let budgetRemaining = DIFF_BUDGET_CHARS;
@@ -312,7 +320,7 @@ export async function fetchPR(
     outcomeSignal,
     moves,
     reviewComments,
-    totalCommits: meaningfulCommits.length,
+    totalCommits: normalizedCommits.length,
     rawCommitCount,
     totalFilesChanged,
     totalAdditions: normalizedCommits.reduce((s, c) => s + c.additions, 0),
