@@ -205,7 +205,6 @@ function commitToMove(
 function extractHunks(patch: string): string[] {
   if (!patch) return [];
   // Split on unified diff hunk headers (@@...@@)
-  const hunkRe = /^@@[^@]+@@/m;
   const parts = patch.split(/(?=^@@)/m).filter(Boolean);
   return parts.length > 0 ? parts : [patch];
 }
