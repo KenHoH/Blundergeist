@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface ParsedPr {
@@ -9,7 +9,7 @@ interface ParsedPr {
   pr: string;
 }
 
-function parsePrInput(input: string): ParsedPr | null {
+export function parsePrInput(input: string): ParsedPr | null {
   const trimmed = input.trim();
 
   // Match github.com/owner/repo/pull/123
@@ -31,213 +31,205 @@ function parsePrInput(input: string): ParsedPr | null {
   return null;
 }
 
+const EXAMPLES = [
+  { label: "facebook/react#28100", url: "https://github.com/facebook/react/pull/28100" },
+  { label: "vercel/next.js#62000", url: "https://github.com/vercel/next.js/pull/62000" },
+];
+
+function PullRequestIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <circle cx="18" cy="18" r="2.5" />
+      <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4" />
+      <path d="m13 3.5-2.5 2.5L13 8.5" />
+    </svg>
+  );
+}
+
+/**
+ * PR URL input. The input only collects and validates text: a review starts
+ * solely from an explicit submit (Review PR button or Enter), never from
+ * paste, typing, the clipboard button, or the example chips.
+ */
 export function PrInputForm() {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // Synchronous guard: blocks a second submit before React re-renders the disabled button.
+  const busyRef = useRef(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const router = useRouter();
+  const statusId = useId();
 
-  const parsedPreview = url.trim() ? parsePrInput(url) : null;
+  const parsed = url.trim() ? parsePrInput(url) : null;
 
-  const navigateToPr = (parsed: ParsedPr) => {
-    setError("");
-    setLoading(true);
-    router.push(`/review/${parsed.owner}/${parsed.repo}/${parsed.pr}`);
-  };
+  // If the user comes back via the browser's back/forward cache, release the lock.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    if (busyRef.current) return;
 
     if (!url.trim()) {
-      setError("Paste a GitHub PR URL or shorthand like owner/repo#142.");
+      setError("Enter a pull request URL first.");
       inputRef.current?.focus();
       return;
     }
 
-    const parsed = parsePrInput(url);
-    if (!parsed) {
-      setError(
-        "That doesn't look like a PR URL. Try https://github.com/owner/repo/pull/142 or owner/repo#142."
-      );
+    const target = parsePrInput(url);
+    if (!target) {
+      setError("Use a GitHub pull request URL, e.g. github.com/owner/repo/pull/123, or owner/repo#123.");
+      inputRef.current?.focus();
       return;
     }
 
-    navigateToPr(parsed);
+    setError("");
+    busyRef.current = true;
+    setBusy(true);
+    router.push(`/review/${target.owner}/${target.repo}/${target.pr}`);
   };
 
-  const handlePasteEvent = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData("text");
-    const parsed = parsePrInput(pasted);
-    if (parsed) {
-      e.preventDefault();
-      setUrl(pasted.trim());
-      navigateToPr(parsed);
-    }
-  };
-
+  // Fills the field only; the user still has to press Review PR.
   const handleClipboardButton = async () => {
     try {
-      const text = await navigator.clipboard.readText();
+      const text = (await navigator.clipboard.readText()).trim();
       if (text) {
-        setUrl(text.trim());
-        const parsed = parsePrInput(text);
-        if (parsed) {
-          navigateToPr(parsed);
-          return;
-        }
-        setError(
-          "Clipboard text doesn't look like a PR URL. Try owner/repo#142 or a GitHub pull URL."
-        );
+        setUrl(text);
+        setError("");
       }
     } catch {
-      inputRef.current?.focus();
+      // Clipboard permission denied: let the user paste manually.
     }
+    inputRef.current?.focus();
   };
 
-  const handleTryDemo = () => {
-    setLoading(true);
-    router.push("/review/acme-corp/quantum-api/142");
+  const fillExample = (exampleUrl: string) => {
+    setUrl(exampleUrl);
+    setError("");
+    inputRef.current?.focus();
   };
 
   return (
-    <div className="w-full max-w-2xl flex flex-col gap-3.5">
+    <div className="flex w-full max-w-2xl flex-col gap-3">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col sm:flex-row items-stretch gap-2.5 w-full"
         noValidate
+        aria-busy={busy}
+        className="flex w-full flex-col gap-2 sm:flex-row"
       >
-        <div className="relative flex-1 flex items-center">
+        <div className="relative min-w-0 flex-1">
+          <label htmlFor="pr-url" className="sr-only">
+            GitHub pull request URL
+          </label>
+          <input
+            ref={inputRef}
+            id="pr-url"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            value={url}
+            readOnly={busy}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="github.com/owner/repo/pull/123"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error || parsed ? statusId : undefined}
+            className={`h-11 w-full rounded-lg border bg-zinc-900 pl-3.5 pr-11 font-mono text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors focus:outline-none focus-visible:ring-2 read-only:text-zinc-400 ${
+              error
+                ? "border-rose-500/70 focus-visible:ring-rose-500/30"
+                : "border-zinc-800 hover:border-zinc-700 focus-visible:border-emerald-500/70 focus-visible:ring-emerald-500/25"
+            }`}
+          />
           <button
             type="button"
             onClick={handleClipboardButton}
-            title="Paste PR URL from clipboard"
-            aria-label="Paste PR URL from clipboard"
-            className="absolute left-3 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+            disabled={busy}
+            title="Paste from clipboard"
+            aria-label="Paste from clipboard"
+            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:pointer-events-none disabled:opacity-40"
           >
-            <svg
-              className="w-4 h-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
               <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
             </svg>
           </button>
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={url}
-            onChange={(e) => {
-              const next = e.target.value;
-              setUrl(next);
-              if (error) setError("");
-            }}
-            onPaste={handlePasteEvent}
-            placeholder="Paste GitHub PR URL or owner/repo#142"
-            aria-label="GitHub Pull Request URL or shorthand"
-            aria-invalid={Boolean(error)}
-            className={`w-full rounded-xl border bg-zinc-900 pl-11 pr-4 py-3.5 sm:py-4 text-base text-zinc-100 placeholder:text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-              error
-                ? "border-rose-500/80 focus-visible:ring-rose-400"
-                : parsedPreview
-                  ? "border-emerald-500/70 focus-visible:ring-emerald-400"
-                  : "border-zinc-700 hover:border-zinc-500 focus-visible:ring-emerald-400"
-            }`}
-          />
         </div>
 
-        <div className="flex items-stretch gap-2 shrink-0">
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex-1 sm:flex-initial rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 disabled:opacity-70 text-zinc-950 font-bold px-6 py-3.5 sm:py-4 text-base transition shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 cursor-pointer"
-          >
-            {loading && (
-              <span className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
-            )}
-            <span>{loading ? "Analyzing..." : "Review PR"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTryDemo}
-            disabled={loading}
-            className="rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-500 text-zinc-100 font-semibold px-4 py-3.5 sm:py-4 text-sm sm:text-base transition flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 cursor-pointer"
-          >
-            <svg
-              className="w-4 h-4 text-emerald-400 fill-current shrink-0"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            <span>Try the demo</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-400 px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 active:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy && (
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-950 border-t-transparent" aria-hidden="true" />
+          )}
+          {busy ? "Reviewing…" : "Review PR"}
+        </button>
       </form>
 
-      {/* Inline Validation / Status Message */}
-      {error ? (
-        <p className="text-sm text-rose-400 font-medium" role="alert">
-          {error}
-        </p>
-      ) : parsedPreview ? (
-        <p className="text-sm text-emerald-400 font-medium">
-          Ready to analyze {parsedPreview.owner}/{parsedPreview.repo} #{parsedPreview.pr}
-        </p>
-      ) : (
-        <p className="text-sm text-zinc-300">
-          No sign-up. Takes about 10 seconds.{" "}
-          <span className="text-zinc-400">
-            Supports public repos (add a <code className="font-mono text-zinc-200">GITHUB_TOKEN</code> in <code className="font-mono text-zinc-200">.env</code> for private repos or higher rate limits).
-          </span>
-        </p>
-      )}
+      {/* Status (validation / ready) */}
+      <div aria-live="polite" className="text-[13px] leading-5 empty:hidden">
+        {error ? (
+          <p id={statusId} role="alert" className="flex items-start gap-1.5 text-rose-400">
+            <svg className="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v5M12 16h.01" />
+            </svg>
+            {error}
+          </p>
+        ) : parsed ? (
+          <p id={statusId} className="flex items-center gap-1.5 text-zinc-400">
+            <svg className="h-3.5 w-3.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m5 12 5 5 9-10" />
+            </svg>
+            <span className="truncate">
+              {busy ? "Analyzing " : "Ready to review "}
+              <span className="font-mono text-zinc-200">
+                {parsed.owner}/{parsed.repo} #{parsed.pr}
+              </span>
+            </span>
+          </p>
+        ) : null}
+      </div>
 
-      {/* Real PRs to Try */}
-      <div className="flex flex-col gap-2 pt-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-          Real PRs to try
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setUrl("https://github.com/facebook/react/pull/28100");
-              setError("");
-            }}
-            className="rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-400/60 hover:bg-zinc-800 px-3 py-1.5 text-sm font-mono text-zinc-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-          >
-            Try: facebook/react #28100
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setUrl("https://github.com/vercel/next.js/pull/62000");
-              setError("");
-            }}
-            className="rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-400/60 hover:bg-zinc-800 px-3 py-1.5 text-sm font-mono text-zinc-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-          >
-            Try: vercel/next.js #62000
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTryDemo}
-            className="rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-400/60 hover:bg-zinc-800 px-3 py-1.5 text-sm font-mono text-zinc-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
-          >
-            Try: acme-corp/quantum-api #142
-          </button>
-        </div>
+      {/* Example PRs: fill the input, never submit */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] font-medium text-zinc-400">Try an example:</span>
+        {EXAMPLES.map((ex) => {
+          const isSelected = url.trim() === ex.url;
+          return (
+            <button
+              key={ex.url}
+              type="button"
+              onClick={() => fillExample(ex.url)}
+              disabled={busy}
+              aria-pressed={isSelected}
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:cursor-not-allowed disabled:opacity-50 ${
+                isSelected
+                  ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300"
+                  : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/50 hover:bg-zinc-800 hover:text-emerald-300"
+              }`}
+            >
+              <PullRequestIcon />
+              {ex.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
