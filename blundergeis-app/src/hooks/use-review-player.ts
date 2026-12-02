@@ -60,36 +60,26 @@ export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) 
   }, [goToMove, moves.length]);
 
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => {
-      if (!prev && currentIndex >= moves.length) {
-        goToMove(0);
-      }
-      return !prev;
-    });
-  }, [currentIndex, goToMove, moves.length]);
+    if (!isPlaying && currentIndex >= moves.length) {
+      goToMove(0);
+    }
+    setIsPlaying((prev) => !prev);
+  }, [isPlaying, currentIndex, goToMove, moves.length]);
 
-  // Autoplay interval timer
+  // Autoplay timer
   useEffect(() => {
     if (!isPlaying) return;
 
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => {
-        if (prev < moves.length) {
-          const nextIdx = prev + 1;
-          const move = moves[nextIdx - 1];
-          if (move?.soundType) {
-            playSound(move.soundType);
-          }
-          return nextIdx;
-        } else {
-          setIsPlaying(false);
-          return prev;
-        }
-      });
+    const timer = setTimeout(() => {
+      if (currentIndex < moves.length) {
+        goToMove(currentIndex + 1);
+      } else {
+        setIsPlaying(false);
+      }
     }, autoPlayIntervalMs);
 
-    return () => clearInterval(timer);
-  }, [isPlaying, autoPlayIntervalMs, moves, playSound]);
+    return () => clearTimeout(timer);
+  }, [isPlaying, currentIndex, moves.length, autoPlayIntervalMs, goToMove]);
 
   // Keyboard navigation
   useEffect(() => {

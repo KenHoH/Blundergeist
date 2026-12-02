@@ -6,41 +6,47 @@ export interface BoardColors {
   name: string;
   dark: string;
   light: string;
+  highlight: string;
 }
 
 export const BOARD_THEMES: Record<string, BoardColors> = {
-  tournament: {
-    name: "Tournament Green",
-    dark: "#779952",
-    light: "#edeed1",
+  blood: {
+    name: "Blood Moon",
+    light: "#d9c2b0",
+    dark: "#993535",
+    highlight: "#ff3b3b",
   },
-  classic: {
-    name: "Classic Wood",
-    dark: "#b58863",
-    light: "#f0d9b5",
+  pumpkin: {
+    name: "Pumpkin Patch",
+    light: "#f3d9a4",
+    dark: "#c8601a",
+    highlight: "#3b1f0b",
   },
-  ocean: {
-    name: "Ocean Blue",
-    dark: "#4b7399",
-    light: "#eae9d2",
+  haunted: {
+    name: "Haunted Violet",
+    light: "#8e6bb5",
+    dark: "#3b2257",
+    highlight: "#ff8a1f",
   },
-  modern: {
-    name: "Modern Slate",
-    dark: "#475569",
-    light: "#cbd5e1",
+  graveyard: {
+    name: "Graveyard Fog",
+    light: "#c9ccc4",
+    dark: "#4a5a50",
+    highlight: "#b7ff6a",
   },
-  dark: {
-    name: "Dark Charcoal",
-    dark: "#27272a",
-    light: "#71717a",
+  witch: {
+    name: "Witch's Brew",
+    light: "#b5d99c",
+    dark: "#4b2a6b",
+    highlight: "#ffb02e",
   },
 };
 
 const STORAGE_KEY = "blundergeist_board_colors";
 
 const defaultThemeState = {
-  preset: "tournament",
-  colors: BOARD_THEMES.tournament,
+  preset: "blood",
+  colors: BOARD_THEMES.blood,
 };
 
 let listeners: Array<() => void> = [];
@@ -78,10 +84,13 @@ export function useBoardTheme() {
           preset: parsed.preset,
           colors: BOARD_THEMES[parsed.preset],
         };
-      } else if (parsed?.colors?.dark && parsed?.colors?.light) {
+      } else if (parsed?.preset === "custom" && parsed?.colors?.dark && parsed?.colors?.light) {
         state = {
-          preset: parsed.preset || "custom",
-          colors: parsed.colors,
+          preset: "custom",
+          colors: {
+            highlight: "#ff8a1f",
+            ...parsed.colors,
+          },
         };
       }
     } catch {
@@ -103,11 +112,12 @@ export function useBoardTheme() {
     }
   }, []);
 
-  const setCustomColors = useCallback((dark: string, light: string) => {
+  const setCustomColors = useCallback((dark: string, light: string, highlight = "#ff8a1f") => {
     const custom: BoardColors = {
       name: "Custom",
       dark,
       light,
+      highlight,
     };
     try {
       localStorage.setItem(

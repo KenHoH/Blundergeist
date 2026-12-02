@@ -1,4 +1,3 @@
-import { Chess } from "chess.js";
 import type { GameReviewPayload } from "@/types/review";
 import gamesData from "./games.json";
 
@@ -22,7 +21,8 @@ type Outcome = GameReviewPayload["outcome"];
 
 interface GameEntry {
   id: string;
-  plies: number; // total half-moves in this complete game
+  moveCount: number; // board moves this game was selected for (3–10)
+  plies: number; // total half-moves in this complete game (>= moveCount)
   outcome: string;
   description: string;
   pgn: string;
@@ -41,12 +41,59 @@ function normalizeOutcome(outcome: Outcome): string {
   return outcome;
 }
 
-/** Returns the number of plies (half-moves) in a PGN string via chess.js. */
-function countPlies(pgn: string): number {
-  const chess = new Chess();
-  chess.loadPgn(pgn);
-  return chess.history().length;
+// ---------------------------------------------------------------------------
+// Availability check
+// ---------------------------------------------------------------------------
+
+/**
+ * Strictly validates that the game library contains a complete game
+ * matching the PR outcome with at least `commitCount` plies.
+ *
+ * Unlike matchGame(), this performs NO relaxation passes: the game must
+ * genuinely end in the requested outcome (white win / black mate / draw)
+ * and be long enough to map every PR move (the final commit always lands
+ * on the game's terminal ply).
+ *
+ * Use this BEFORE running the scoring pipeline so an unrepresentable PR
+ * fails fast instead of producing a mismatched board.
+ *
+ * @param commitCount - Number of PR moves/commits (clamped 3–10)
+ * @param outcome     - PR outcome from the Truth Layer
+ * @returns true if a suitable game exists in the library
+ */
+export function hasGameFor(commitCount: number, outcome: Outcome): boolean {
+  const games = gamesData.games as GameEntry[];
+  const targetOutcome = normalizeOutcome(outcome);
+  const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
+
+  // Exact bucket: the library is keyed by moveCount (3–10) × outcome,
+  // with 3 genuine terminal games per bucket. A bucket game always has
+  // plies >= moveCount, so every commit maps to a real ply and the final
+  // commit lands on the game's terminal position.
+  return games.some(
+    (g) =>
+      g.outcome === targetOutcome &&
+      g.moveCount === clampedCount &&
+      g.plies >= clampedCount
+  );
 }
+
+/**
+ * Returns the highest ply count available in the library for a given
+ * outcome (null if no games exist for that outcome).
+ */
+export function maxPliesForOutcome(outcome: Outcome): number | null {
+  const games = gamesData.games as GameEntry[];
+  const targetOutcome = normalizeOutcome(outcome);
+  const plies = games
+    .filter((g) => g.outcome === targetOutcome)
+    .map((g) => g.plies);
+  return plies.length > 0 ? Math.max(...plies) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Game selection
+// ---------------------------------------------------------------------------
 
 /**
  * Picks a complete PGN game from games.json that matches the PR outcome and
@@ -75,37 +122,38 @@ export function matchGame(
   const targetOutcome = normalizeOutcome(outcome);
   const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
 
-  // Pre-compute ply counts once
-  const withPlies = games.map((g) => ({
-    ...g,
-    plies: countPlies(g.pgn),
-  }));
+  // Pass 1: exact moveCount bucket for the outcome (3 games per bucket).
+  const pool = games.filter(
+    (g) =>
+      g.outcome === targetOutcome &&
+      g.moveCount === clampedCount &&
+      g.plies >= clampedCount
+  );
+  if (pool.length > 0) return pool[prNumber % pool.length].pgn;
 
-  const pickFromPool = (pool: typeof withPlies): string | null => {
-    if (pool.length === 0) return null;
-    // Closest fit: smallest surplus over commitCount
-    const minSurplus = Math.min(...pool.map((g) => g.plies - clampedCount));
-    const closest = pool.filter((g) => g.plies - clampedCount === minSurplus);
-    return closest[prNumber % closest.length].pgn;
-  };
-
-  // Pass 1: matching outcome with enough plies, closest length
-  let pool = withPlies.filter(
+  // Pass 2 (fallback): matching outcome, any game with enough plies,
+  // smallest surplus over the required count.
+  const enough = games.filter(
     (g) => g.outcome === targetOutcome && g.plies >= clampedCount
   );
-  const pass1 = pickFromPool(pool);
-  if (pass1) return pass1;
+  if (enough.length > 0) {
+    const minSurplus = Math.min(...enough.map((g) => g.plies - clampedCount));
+    const closest = enough.filter((g) => g.plies - clampedCount === minSurplus);
+    return closest[prNumber % closest.length].pgn;
+  }
 
-  // Pass 2: relax outcome — any game with enough plies
-  pool = withPlies.filter((g) => g.plies >= clampedCount);
-  const pass2 = pickFromPool(pool);
-  if (pass2) return pass2;
+  // Pass 3: relax outcome — any game with enough plies
+  const any = games.filter((g) => g.plies >= clampedCount);
+  if (any.length > 0) {
+    const minSurplus = Math.min(...any.map((g) => g.plies - clampedCount));
+    const closest = any.filter((g) => g.plies - clampedCount === minSurplus);
+    return closest[prNumber % closest.length].pgn;
+  }
 
-  // Pass 3: last resort — the longest game available regardless of outcome
-  const maxPlies = Math.max(...withPlies.map((g) => g.plies));
-  pool = withPlies.filter((g) => g.plies === maxPlies);
-  const pass3 = pickFromPool(pool);
-  if (pass3) return pass3;
+  // Pass 4: last resort — the longest game available regardless of outcome
+  const maxPlies = Math.max(...games.map((g) => g.plies));
+  const longest = games.filter((g) => g.plies === maxPlies);
+  if (longest.length > 0) return longest[prNumber % longest.length].pgn;
 
   throw new Error(
     `[match-game] No games found in library for commitCount=${clampedCount}, ` +

@@ -68,10 +68,6 @@ function flagsToSoundType(flags: string, isCheckmate: boolean): SoundType {
  * Example: total=14, n=4 → [0, 4, 9, 13]
  */
 function sampleIndices(total: number, n: number): number[] {
-  if (n >= total) {
-    // More commits than plies: return 0..total-1 (clamped)
-    return Array.from({ length: n }, (_, i) => Math.min(i, total - 1));
-  }
   if (n === 1) return [total - 1];
 
   const indices: number[] = [];
@@ -118,6 +114,12 @@ export function pgnToMoves(pgn: string, labels: MoveLabel[]): ChessMove[] {
   }
 
   const n = labels.length;
+  if (history.length < n) {
+    throw new Error(
+      `[pgn-to-moves] PGN has ${history.length} plies but ${n} moves/labels ` +
+      `were requested — the game cannot represent this PR:\n${pgn}`
+    );
+  }
   const indices = sampleIndices(history.length, n);
 
 interface PlyData {

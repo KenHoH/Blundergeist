@@ -22,42 +22,48 @@ type PieceType =
   | "bQ"
   | "bK";
 
-const animePieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Element> = {
+const ghostPieceStyle = (squareWidth: number): React.CSSProperties => ({
+  width: squareWidth,
+  height: squareWidth,
+  filter: "drop-shadow(0 0 2px rgba(255, 255, 255, 0.5)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55))",
+});
+
+const ghostPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Element> = {
   wP: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wP.png" style={{ width: squareWidth, height: squareWidth }} alt="White Pawn" />
+    <img src="/img/pieces/Ghosts/wP.png" style={ghostPieceStyle(squareWidth)} alt="White Pawn" />
   ),
   wN: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wN.png" style={{ width: squareWidth, height: squareWidth }} alt="White Knight" />
+    <img src="/img/pieces/Ghosts/wN.png" style={ghostPieceStyle(squareWidth)} alt="White Knight" />
   ),
   wB: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wB.png" style={{ width: squareWidth, height: squareWidth }} alt="White Bishop" />
+    <img src="/img/pieces/Ghosts/wB.png" style={ghostPieceStyle(squareWidth)} alt="White Bishop" />
   ),
   wR: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wR.png" style={{ width: squareWidth, height: squareWidth }} alt="White Rook" />
+    <img src="/img/pieces/Ghosts/wR.png" style={ghostPieceStyle(squareWidth)} alt="White Rook" />
   ),
   wQ: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wQ.png" style={{ width: squareWidth, height: squareWidth }} alt="White Queen" />
+    <img src="/img/pieces/Ghosts/wQ.png" style={ghostPieceStyle(squareWidth)} alt="White Queen" />
   ),
   wK: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/wK.png" style={{ width: squareWidth, height: squareWidth }} alt="White King" />
+    <img src="/img/pieces/Ghosts/wK.png" style={ghostPieceStyle(squareWidth)} alt="White King" />
   ),
   bP: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bP.png" style={{ width: squareWidth, height: squareWidth }} alt="Black Pawn" />
+    <img src="/img/pieces/Ghosts/bP.png" style={ghostPieceStyle(squareWidth)} alt="Black Pawn" />
   ),
   bN: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bN.png" style={{ width: squareWidth, height: squareWidth }} alt="Black Knight" />
+    <img src="/img/pieces/Ghosts/bN.png" style={ghostPieceStyle(squareWidth)} alt="Black Knight" />
   ),
   bB: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bB.png" style={{ width: squareWidth, height: squareWidth }} alt="Black Bishop" />
+    <img src="/img/pieces/Ghosts/bB.png" style={ghostPieceStyle(squareWidth)} alt="Black Bishop" />
   ),
   bR: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bR.png" style={{ width: squareWidth, height: squareWidth }} alt="Black Rook" />
+    <img src="/img/pieces/Ghosts/bR.png" style={ghostPieceStyle(squareWidth)} alt="Black Rook" />
   ),
   bQ: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bQ.png" style={{ width: squareWidth, height: squareWidth }} alt="Black Queen" />
+    <img src="/img/pieces/Ghosts/bQ.png" style={ghostPieceStyle(squareWidth)} alt="Black Queen" />
   ),
   bK: ({ squareWidth }: CustomPieceProps) => (
-    <img src="/img/pieces/Anime/bK.png" style={{ width: squareWidth, height: squareWidth }} alt="Black King" />
+    <img src="/img/pieces/Ghosts/bK.png" style={ghostPieceStyle(squareWidth)} alt="Black King" />
   ),
 };
 
@@ -100,7 +106,7 @@ const standardPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.E
   ),
 };
 
-export type PieceTheme = "anime" | "standard" | "classic";
+export type PieceTheme = "ghost" | "standard" | "classic";
 
 export interface ChessBoardProps {
   position: string;
@@ -112,18 +118,20 @@ export interface ChessBoardProps {
   getPossibleMoves?: (square: string) => string[];
   darkSquareColor?: string;
   lightSquareColor?: string;
+  highlightColor?: string;
 }
 
 export function ChessBoard({
   position,
   onPieceDrop,
   boardWidth = 500,
-  theme = "anime",
+  theme = "ghost",
   animationDuration = 350,
   lastMove,
   getPossibleMoves,
   darkSquareColor,
   lightSquareColor,
+  highlightColor,
 }: ChessBoardProps) {
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [possibleMoves, setPossibleMoves] = useState<string[]>([]);
@@ -146,8 +154,8 @@ export function ChessBoard({
   }
 
   const resolvedPieces =
-    theme === "anime"
-      ? animePieces
+    theme === "ghost"
+      ? ghostPieces
       : theme === "standard"
         ? standardPieces
         : undefined;
@@ -186,17 +194,28 @@ export function ChessBoard({
   const customSquareStyles: Record<string, React.CSSProperties> = {};
 
   if (lastMove) {
+    const fromOverlay = highlightColor
+      ? `color-mix(in srgb, ${highlightColor} 40%, transparent)`
+      : "rgba(250, 204, 21, 0.35)";
+    const toOverlay = highlightColor
+      ? `color-mix(in srgb, ${highlightColor} 58%, transparent)`
+      : "rgba(250, 204, 21, 0.5)";
+    const ringColor = highlightColor || "#facc15";
+
     customSquareStyles[lastMove.from] = {
-      backgroundColor: "rgba(234, 179, 8, 0.25)",
+      backgroundImage: `linear-gradient(${fromOverlay}, ${fromOverlay})`,
+      boxShadow: `inset 0 0 0 2px ${ringColor}`,
     };
     customSquareStyles[lastMove.to] = {
-      backgroundColor: "rgba(234, 179, 8, 0.35)",
+      backgroundImage: `linear-gradient(${toOverlay}, ${toOverlay})`,
+      boxShadow: `inset 0 0 0 3px ${ringColor}`,
     };
   }
 
   if (selectedSquare) {
     customSquareStyles[selectedSquare] = {
-      backgroundColor: "rgba(16, 185, 129, 0.45)",
+      backgroundImage: "linear-gradient(rgba(16, 185, 129, 0.45), rgba(16, 185, 129, 0.45))",
+      boxShadow: "inset 0 0 0 2px #10b981",
     };
     for (const moveSq of possibleMoves) {
       customSquareStyles[moveSq] = {
@@ -209,6 +228,7 @@ export function ChessBoard({
   return (
     <div className="overflow-hidden rounded-lg shadow-md border border-zinc-200 dark:border-zinc-800">
       <Chessboard
+        id="blundergeist-board"
         position={position}
         onPieceDrop={(source, target) => {
           setSelectedSquare(null);
@@ -220,6 +240,7 @@ export function ChessBoard({
         customPieces={resolvedPieces}
         animationDuration={animationDuration}
         customSquareStyles={customSquareStyles}
+        customNotationStyle={{ fontSize: "11px", fontWeight: 700 }}
         customDarkSquareStyle={
           darkSquareColor ? { backgroundColor: darkSquareColor } : undefined
         }
