@@ -49,8 +49,15 @@ export function groupCommits(commits: NormalizedCommit[]): NormalizedMove[] {
 // Strategy: single commit → split by file, or by hunk if one file
 // ---------------------------------------------------------------------------
 
+function diffableFiles(commit: NormalizedCommit) {
+  // Budget-trimmed files still carry up to DIFF_BUDGET_CHARS of patch text.
+  return commit.files.filter(
+    (f) => (!f.omitted || f.omittedReason === "budget") && f.patch.length > 0
+  );
+}
+
 function splitSingleCommit(commit: NormalizedCommit): NormalizedMove[] {
-  const files = commit.files.filter((f) => !f.omitted || f.omittedReason === "budget");
+  const files = diffableFiles(commit);
 
   if (files.length <= 1) {
     // Split by hunk
@@ -97,7 +104,7 @@ function splitTwoCommits(commits: NormalizedCommit[]): NormalizedMove[] {
   const moves: NormalizedMove[] = [];
 
   for (const commit of commits) {
-    const files = commit.files.filter((f) => !f.omitted);
+    const files = diffableFiles(commit);
     if (files.length === 0) {
       // No real files — emit the commit as a move
       moves.push(commitToMove(commit, moves.length, "one-commit"));
@@ -142,7 +149,7 @@ function groupIntoMaxMoves(commits: NormalizedCommit[]): NormalizedMove[] {
 
     const bucket = commits.slice(start, end);
     const rawDiff = bucket
-      .flatMap((c) => c.files.filter((f) => !f.omitted).map((f) => f.patch))
+      .flatMap((c) => diffableFiles(c).map((f) => f.patch))
       .join("\n");
 
     const truncated = rawDiff.length > COMBINED_DIFF_CAP;
@@ -178,8 +185,7 @@ function commitToMove(
   index: number,
   splitReason: MoveSplitReason
 ): NormalizedMove {
-  const rawDiff = commit.files
-    .filter((f) => !f.omitted)
+  const rawDiff = diffableFiles(commit)
     .map((f) => f.patch)
     .join("\n");
 

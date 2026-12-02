@@ -118,7 +118,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:${owner}:${repo}:${prNumber}:${headSha}`;
+    const payloadKey = `review:v2:${owner}:${repo}:${prNumber}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         bestMove:  needsBestMove
           ? "Request an explanation to get a suggested fix."
           : undefined,
-        codeSnippet: undefined,
+        codeSnippet: move.combinedDiff || undefined,
       };
 
       judgeResults.push({ ...judgeResult, commitSha: move.commits[0].sha, index: move.index });

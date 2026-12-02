@@ -149,13 +149,13 @@ export async function fetchPR(
   }> = [];
 
   for (const c of meaningfulCommits) {
-    // Gap #1: cache commit file+diff data by SHA — immutable once committed
+    // Gap #1: cache commit file+diff data by SHA — immutable once committed.
+    // Request the default JSON representation (not v3.diff) so `files` and `stats` are populated.
     const detail = await cached(
-      `commit:${owner}:${repo}:${c.sha}`,
+      `commit:v2:${owner}:${repo}:${c.sha}`,
       async () => {
         const { data } = await octokit.repos.getCommit({
           owner, repo, ref: c.sha,
-          headers: { Accept: "application/vnd.github.v3.diff" },
         });
         return data;
       },
