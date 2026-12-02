@@ -176,8 +176,13 @@ export async function fetchPR(
 
     // Empty commits (zero additions + deletions) are not gradable and must
     // not count toward totalCommits. stats comes from the full commit
-    // detail, not from the list endpoint.
-    if ((detail.stats?.total ?? 0) === 0) continue;
+    // detail, not from the list endpoint. Derive the total from
+    // additions+deletions as a fallback — not every representation of a
+    // commit detail includes `stats.total`.
+    const statsAdditions = detail.stats?.additions ?? 0;
+    const statsDeletions = detail.stats?.deletions ?? 0;
+    const statsTotal = detail.stats?.total ?? (statsAdditions + statsDeletions);
+    if (statsTotal === 0) continue;
 
     const rawFiles = detail.files ?? [];
     let budgetRemaining = DIFF_BUDGET_CHARS;
