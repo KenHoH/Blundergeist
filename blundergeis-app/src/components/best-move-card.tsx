@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ReviewMove, MoveLabel, GameReviewPayload } from "../types/review";
 import { CommitDiffModal } from "./commit-diff-modal";
+import { parseDiffByFile } from "./commit-diff-modal";
 
 export interface BestMoveCardProps {
   move: ReviewMove | null;
@@ -22,24 +23,17 @@ export function getDiffStats(codeSnippet?: string): {
   const lines = codeSnippet.split("\n");
   let additions = 0;
   let deletions = 0;
-  const files = new Set<string>();
 
   for (const line of lines) {
-    if (line.startsWith("@@ ")) {
-      files.add(line.replace(/^@@\s*/, "").trim());
-    } else if (line.startsWith("+") && !line.startsWith("+++")) {
-      additions++;
-    } else if (line.startsWith("-") && !line.startsWith("---")) {
-      deletions++;
-    }
+    if (line.startsWith("+") && !line.startsWith("+++")) additions++;
+    else if (line.startsWith("-") && !line.startsWith("---")) deletions++;
   }
 
-  return {
-    additions,
-    deletions,
-    filesCount: files.size > 0 ? files.size : lines.length > 0 ? 1 : 0,
-    lines,
-  };
+  // Use parseDiffByFile for an accurate file count instead of counting @@ markers,
+  // which over-counts when a single file has multiple hunks.
+  const filesCount = parseDiffByFile(codeSnippet).length || (lines.length > 0 ? 1 : 0);
+
+  return { additions, deletions, filesCount, lines };
 }
 
 export function getLabelBadgeStyle(label: MoveLabel): {
@@ -404,6 +398,8 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
         codeSnippet={move.codeSnippet}
         commitSha={move.commitSha}
         commitMessage={move.commitMessage}
+        filesOmitted={move.filesOmitted}
+        linesTruncated={move.linesTruncated}
       />
     </div>
   );

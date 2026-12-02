@@ -255,6 +255,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         reason:      judge.reason,
         bestMove:    judge.bestMove,
         codeSnippet: judge.codeSnippet,
+        // Diff transparency
+        filesOmitted:   move.filesOmitted,
+        linesTruncated: move.linesTruncated,
         // Show Layer
         fen:        chess.fen,
         san:        chess.san,
