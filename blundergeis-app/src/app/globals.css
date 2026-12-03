@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Screens tall enough for the landing hero's full spacing to fit in one snap screen. */
+@custom-variant tall (@media (min-height: 880px));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -10,6 +13,16 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-crimson-pro), Georgia, serif;
+
+  /* Gothic landing palette */
+  --color-ink: #050303;
+  --color-ivory: #f1eae6;
+  --color-ash: #a49a98;
+  --color-crimson: #c91624;
+  --color-crimson-hover: #dd2232;
+  --color-crimson-active: #a8101c;
+  --color-ember: #3a0d10;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -259,4 +272,446 @@ body {
 
 @media print {
   [data-enter] { animation: none !important; opacity: 1 !important; }
+}
+
+/* ── Full-page scroll snapping (landing page) ───────────────────────────── */
+/* Each .snap-section is at least one screen tall and snaps to the top of the
+   viewport; wheel, trackpad, keys (PageDown, Space, arrows) and touch all go
+   through the browser's native snapping. A section taller than the screen
+   (small phones) still scrolls freely inside before the next snap. The page
+   sets html[data-snap] only while it is shown, so other routes never snap.
+   Short screens and reduced motion get "proximity": it snaps only when a
+   scroll ends near a section, never pulls the page on its own. */
+/* Mouse and keyboard don't use CSS snapping: src/hooks/use-section-scroll.ts
+   glides between sections more slowly than native snap can. Touch-first
+   devices keep native snapping, which follows the finger. */
+.snap-section {
+  min-height: 100vh; /* fallback for browsers without svh */
+  min-height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+@media (pointer: coarse) {
+  html[data-snap] {
+    scroll-snap-type: y mandatory;
+  }
+}
+@media (pointer: coarse) and (max-height: 540px), (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  html[data-snap] {
+    scroll-snap-type: y proximity;
+  }
+  .snap-section {
+    scroll-snap-stop: normal;
+  }
+}
+
+/* ── Page scrollbar ─────────────────────────────────────────────────────── */
+/* A slim dark track with a crimson thumb that brightens on hover. Chromium
+   and Safari use the ::-webkit-scrollbar rules (setting scrollbar-color
+   there would switch them off); Firefox gets the standard properties. */
+html::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html::-webkit-scrollbar-track {
+  background: #070304;
+  border-left: 1px solid rgba(201, 22, 36, 0.08);
+}
+html::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #6a0f17, #3e080d) padding-box;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #a3131f, #6a0f17) padding-box;
+}
+html::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #c91624, #8a111b) padding-box;
+}
+html::-webkit-scrollbar-corner {
+  background: #070304;
+}
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #6a0f17 #070304;
+  }
+}
+
+/* A faint crimson glow pinned to the viewport behind every section, so the
+   screens after the hero share its atmosphere. Sits under the hero's own
+   backdrop, which is opaque there. The review page uses it too. */
+.snap-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 0% 100%, rgba(120, 14, 22, 0.16), transparent 70%),
+    radial-gradient(55% 40% at 100% 0%, rgba(120, 14, 22, 0.12), transparent 70%),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+@media print {
+  .snap-ambient { display: none; }
+}
+
+/* ── Landing sections (features, how it works, scoring) ─────────────────── */
+/* Markup in src/components/landing-sections.tsx. Plain dark cards with a
+   neutral edge; on hover they lift 2px and the edge warms to crimson. No glow. */
+.lp-card {
+  border-radius: 0.875rem;
+  border: 1px solid rgba(241, 234, 230, 0.07);
+  background: linear-gradient(180deg, rgba(201, 22, 36, 0.035), transparent 40%), rgba(16, 9, 10, 0.72);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+.lp-card:hover {
+  border-color: rgba(201, 22, 36, 0.3);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.9);
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-card:hover { transform: none; }
+}
+
+/* Recessed strip at the top of a feature card that holds its preview. */
+.lp-inset {
+  border-radius: 0.625rem;
+  border: 1px solid rgba(241, 234, 230, 0.05);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Full-width band behind "How it works": slightly lifted from the page, with
+   hairlines top and bottom. It spans the viewport from inside the centred
+   container; the page clips horizontal overflow. */
+.lp-band {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(92, 10, 18, 0.07), rgba(92, 10, 18, 0.03));
+  border-block: 1px solid rgba(201, 22, 36, 0.1);
+}
+
+/* ── Review page ────────────────────────────────────────────────────────── */
+/* The chess review (src/app/review/…) in the landing page's look: the same
+   dark cards with a faint crimson edge, crimson primary buttons, and quiet
+   ghost buttons. Grade badges and +/− diff colours keep their own meaning. */
+@layer components {
+  .rv-panel {
+    border-radius: 0.75rem;
+    border: 1px solid rgba(201, 22, 36, 0.15);
+    background: linear-gradient(180deg, rgba(201, 22, 36, 0.045), transparent 45%), rgba(18, 9, 10, 0.6);
+  }
+  /* A well inside a panel. */
+  .rv-inset {
+    border-radius: 0.5rem;
+    border: 1px solid rgba(201, 22, 36, 0.12);
+    background: rgba(0, 0, 0, 0.4);
+  }
+  .rv-btn,
+  .rv-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+  }
+  .rv-btn {
+    background: var(--color-crimson);
+    color: #fff;
+    box-shadow: 0 0 22px -6px rgba(201, 22, 36, 0.6);
+  }
+  .rv-btn:hover {
+    background: var(--color-crimson-hover);
+    box-shadow: 0 0 28px -6px rgba(221, 34, 50, 0.75);
+  }
+  .rv-btn:active {
+    background: var(--color-crimson-active);
+  }
+  .rv-btn:disabled {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(164, 154, 152, 0.6);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .rv-btn-ghost {
+    border: 1px solid rgba(201, 22, 36, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(241, 234, 230, 0.85);
+  }
+  .rv-btn-ghost:hover {
+    border-color: rgba(201, 22, 36, 0.5);
+    background: rgba(201, 22, 36, 0.1);
+    color: var(--color-ivory);
+  }
+  .rv-btn:focus-visible,
+  .rv-btn-ghost:focus-visible {
+    outline: 2px solid rgba(201, 22, 36, 0.7);
+    outline-offset: 2px;
+  }
+  /* Inner scroll areas (commit list, diff panes): a slim crimson thumb. */
+  .rv-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #5a0d14 transparent;
+  }
+  .rv-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .rv-scroll::-webkit-scrollbar-track { background: transparent; }
+  .rv-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: #5a0d14 padding-box;
+  }
+  .rv-scroll::-webkit-scrollbar-thumb:hover { background: #8a111b padding-box; }
+}
+
+/* ── Gothic hero backdrop (landing page) ────────────────────────────────── */
+/* Markup in src/components/gothic-backdrop.tsx. Decorative only; every layer
+   is aria-hidden and pointer-events: none. Kept dim and low-contrast so the
+   text and the PR input stay the brightest things on screen. The few things
+   that move do so slowly, and stop under prefers-reduced-motion. */
+
+/* Sky: near-black, a faint burgundy glow behind the headline, and a little
+   warmth along the horizon. */
+.gb-sky {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 50%, rgba(92, 10, 18, 0.26), transparent 72%),
+    radial-gradient(ellipse 90% 38% at 50% 100%, rgba(70, 8, 14, 0.32), transparent 72%),
+    linear-gradient(to bottom, #050203 0%, #090304 60%, #0e0406 100%);
+}
+
+/* Blood moon: dark crimson, lit from the upper left, with a soft halo. Its
+   lower edge fades into the haze rather than ending in a hard line. */
+.gb-moon {
+  background: radial-gradient(circle at 38% 36%, #5c1017 0%, #460a10 42%, #2e060b 78%, #1e0408 100%);
+  box-shadow: 0 0 90px 12px rgba(120, 14, 24, 0.12);
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+/* Mansion: a silhouette, so it never competes with the headline. */
+.gb-estate {
+  opacity: 0.9;
+}
+/* On narrow screens the text spans the full width, so the scenery shrinks
+   and fades further behind it. */
+@media (max-width: 767px) {
+  .gb-moon { opacity: 0.32; }
+  .gb-estate { opacity: 0.4; }
+}
+
+/* Lit windows: a slow, uneven candle flicker, each window out of step. */
+.gb-window {
+  animation: gb-flicker 7s ease-in-out infinite;
+}
+@keyframes gb-flicker {
+  0%, 100% { opacity: 1; }
+  18% { opacity: 0.82; }
+  22% { opacity: 0.95; }
+  47% { opacity: 0.7; }
+  53% { opacity: 0.9; }
+  78% { opacity: 0.78; }
+}
+
+/* Bare branches: only just lighter than the sky, so they read as shapes in
+   the dark rather than drawn lines. Stationary. */
+.gb-branch {
+  color: #1a080b;
+}
+@media (max-width: 767px) {
+  .gb-branch { opacity: 0.7; }
+}
+
+/* Bats: three nested layers so the motions don't fight. The outer one drifts
+   sideways (by --gb-drift) and back, the middle one rises and falls, the
+   inner one flaps: a squash from the body, not a cartoon wingbeat. */
+.gb-bat {
+  color: #290d11;
+  animation: gb-bat-drift 20s ease-in-out infinite;
+}
+.gb-bat-bob {
+  animation: gb-bat-bob 7s ease-in-out infinite;
+}
+.gb-bat-flap {
+  transform-origin: 50% 55%;
+  animation: gb-bat-flap 1.3s ease-in-out infinite;
+}
+@keyframes gb-bat-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(var(--gb-drift, 2vw)); }
+}
+@keyframes gb-bat-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+@keyframes gb-bat-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+
+/* Fog: two bands of soft, wide puffs, each twice the screen's width and
+   sliding by half of it, so the loop has no seam. The back band is slower. */
+.gb-fog {
+  width: 200%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent);
+  mask-image: linear-gradient(to top, #000 30%, transparent);
+  will-change: transform;
+}
+.gb-fog--back {
+  background-image:
+    radial-gradient(ellipse 22% 38% at 18% 70%, rgba(150, 110, 116, 0.07), transparent 70%),
+    radial-gradient(ellipse 28% 32% at 62% 78%, rgba(150, 110, 116, 0.06), transparent 70%),
+    radial-gradient(ellipse 18% 30% at 90% 66%, rgba(150, 110, 116, 0.05), transparent 70%);
+  animation: gb-fog 140s linear infinite;
+}
+.gb-fog--front {
+  background-image:
+    radial-gradient(ellipse 30% 45% at 30% 85%, rgba(170, 130, 136, 0.07), transparent 70%),
+    radial-gradient(ellipse 24% 40% at 78% 80%, rgba(170, 130, 136, 0.06), transparent 70%);
+  animation: gb-fog 90s linear infinite reverse;
+}
+@keyframes gb-fog {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Railings fade out toward the middle, so they never end in a hard edge. */
+.gb-fence--left {
+  -webkit-mask-image: linear-gradient(to right, #000 55%, transparent);
+  mask-image: linear-gradient(to right, #000 55%, transparent);
+}
+.gb-fence--right {
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent);
+  mask-image: linear-gradient(to left, #000 55%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-window,
+  .gb-bat,
+  .gb-bat-bob,
+  .gb-bat-flap,
+  .gb-fog {
+    animation: none !important;
+  }
+}
+
+/* Hero name: a faint warm glow and a crisp drop shadow for contrast. */
+.hero-title {
+  text-shadow: 0 0 24px rgba(201, 22, 36, 0.16), 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* The star above the name, with a soft crimson glow. */
+.hero-star {
+  filter: drop-shadow(0 0 6px rgba(201, 22, 36, 0.75)) drop-shadow(0 0 18px rgba(201, 22, 36, 0.35));
+}
+
+@media print {
+  .gb-backdrop { display: none !important; }
+}
+
+/* ── Pumpkin intro (once per browser session) ───────────────────────────── */
+/* Overlay from src/components/pumpkin-intro.tsx. <html data-intro> is set
+   before first paint by pumpkin-intro-boot.ts; anything but playing/revealing
+   hides the overlay from the first frame. Timeline, ~1.8s in all
+   (--pi-step = 160ms):
+     0–1.28s   the GIF's 8 frames, each fading in over the one before
+               (dark → blazing → dark)
+     1.28–1.44s the last frame fades to black
+     1.36–1.76s the black veil lifts off the site.
+   Nothing runs until the component marks the overlay data-ready (all frames
+   decoded). Every animation uses fill-mode forwards so nothing snaps back. */
+.pumpkin-intro {
+  --pi-step: 160ms;
+  --pi-veil: 400ms;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  animation: pumpkin-intro-out var(--pi-veil) ease-in-out calc(var(--pi-step) * 8.5) forwards;
+}
+html:not([data-intro="playing"]):not([data-intro="revealing"]) .pumpkin-intro {
+  display: none;
+}
+.pumpkin-intro:not([data-ready]),
+.pumpkin-intro:not([data-ready]) * {
+  animation-play-state: paused;
+}
+
+/* The artwork (3:2-ish) sized to sit well inside the screen. The source GIF
+   is only 508px wide, so the smaller it is drawn, the sharper it looks:
+   about 2.6x its native size on a 1080p screen (it used to be ~4x). The face
+   takes the middle ~65% of the box, so on a phone it spans ~65% of the width.
+   flex: none stops the overlay from shrinking it to fit. */
+.pumpkin-intro__frame {
+  position: relative;
+  flex: none;
+  width: min(100vw, 125vh);
+  aspect-ratio: 508 / 337;
+  overflow: hidden;
+  animation: pumpkin-intro-fade var(--pi-step) linear calc(var(--pi-step) * 8) forwards;
+  /* The GIF's outermost pixels aren't pure black: feather the last 4% so the
+     frame never shows as a box against the black overlay. */
+  --pi-edge-x: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  --pi-edge-y: linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-image: var(--pi-edge-x), var(--pi-edge-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--pi-edge-x), var(--pi-edge-y);
+  mask-composite: intersect;
+}
+/* Frames stack in order; frame i fades in over frame i-1 during step i, then
+   hides once frame i+1 fully covers it, so at most two are ever composited. */
+.pumpkin-intro__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  animation: pumpkin-intro-layer calc(var(--pi-step) * 2) linear calc(var(--pi-step) * var(--pi-i)) forwards;
+}
+
+/* Hold the landing page's own entrances until the veil starts lifting. */
+html[data-intro="playing"] [data-enter] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pumpkin-intro { display: none !important; }
+}
+@media print {
+  .pumpkin-intro { display: none !important; }
+}
+
+/* First half: fade in over the previous frame. Second half: stay while the
+   next frame fades in on top. At the very end: hidden (visibility is
+   discrete, so it stays visible until 100%). */
+@keyframes pumpkin-intro-layer {
+  0% { opacity: 0; visibility: visible; }
+  50% { opacity: 1; visibility: visible; }
+  100% { opacity: 1; visibility: hidden; }
+}
+
+/* After the last frame: sink into black. */
+@keyframes pumpkin-intro-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes pumpkin-intro-out {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
 }

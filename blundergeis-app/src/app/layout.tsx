@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Crimson_Pro, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { PumpkinIntro } from "@/components/pumpkin-intro";
+import { PUMPKIN_INTRO_BOOT_SCRIPT } from "@/components/pumpkin-intro-boot";
 
 // globals.css maps --font-sans / --font-mono to these variables.
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+// Display serif for the landing hero's name and tagline (font-display).
+const crimsonPro = Crimson_Pro({ subsets: ["latin"], variable: "--font-crimson-pro" });
 
 export const metadata: Metadata = {
   title: "BlunderGeist",
@@ -19,9 +23,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${crimsonPro.variable} h-full antialiased`}
+      // The intro boot script sets data-intro on <html> before hydration.
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PUMPKIN_INTRO_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <PumpkinIntro />
+      </body>
     </html>
   );
 }

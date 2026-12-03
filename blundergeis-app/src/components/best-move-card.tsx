@@ -45,43 +45,43 @@ export function getLabelBadgeStyle(label: MoveLabel): {
   switch (label) {
     case "Brilliant":
       return {
-        bg: "bg-cyan-500/15 dark:bg-cyan-950/40",
-        text: "text-cyan-700 dark:text-cyan-300",
+        bg: "bg-cyan-950/40",
+        text: "text-cyan-300",
         border: "border-cyan-500/40",
         icon: "!!",
       };
     case "Best":
       return {
-        bg: "bg-emerald-500/15 dark:bg-emerald-950/40",
-        text: "text-emerald-700 dark:text-emerald-300",
+        bg: "bg-emerald-950/40",
+        text: "text-emerald-300",
         border: "border-emerald-500/40",
         icon: "*",
       };
     case "Good":
       return {
-        bg: "bg-blue-500/15 dark:bg-blue-950/40",
-        text: "text-blue-700 dark:text-blue-300",
+        bg: "bg-blue-950/40",
+        text: "text-blue-300",
         border: "border-blue-500/40",
         icon: "+",
       };
     case "Inaccuracy":
       return {
-        bg: "bg-yellow-500/15 dark:bg-yellow-950/40",
-        text: "text-yellow-700 dark:text-yellow-300",
+        bg: "bg-yellow-950/40",
+        text: "text-yellow-300",
         border: "border-yellow-500/40",
         icon: "?!",
       };
     case "Mistake":
       return {
-        bg: "bg-orange-500/15 dark:bg-orange-950/40",
-        text: "text-orange-700 dark:text-orange-300",
+        bg: "bg-orange-950/40",
+        text: "text-orange-300",
         border: "border-orange-500/40",
         icon: "?",
       };
     case "Blunder":
       return {
-        bg: "bg-rose-500/15 dark:bg-rose-950/40",
-        text: "text-rose-700 dark:text-rose-300",
+        bg: "bg-rose-950/40",
+        text: "text-rose-300",
         border: "border-rose-500/40",
         icon: "??",
       };
@@ -238,9 +238,9 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
     const ci = payload ? getCiStatusSummary(payload.outcome) : null;
 
     return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-sm flex flex-col gap-3.5">
+      <div className="rv-panel p-5 flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
             PR Summary
           </span>
           {ci && (
@@ -252,29 +252,29 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
           )}
         </div>
 
-        <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
+        <h4 className="font-display text-lg font-semibold text-ivory leading-snug">
           {payload?.prTitle || prTitle || "Pull Request Overview"}
         </h4>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="rounded-lg bg-zinc-950/70 border border-zinc-800 p-2.5">
-            <span className="block text-[10px] uppercase text-zinc-500 font-semibold">
+          <div className="rv-inset p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
               Author
             </span>
-            <span className="font-mono text-zinc-200 font-medium truncate block mt-0.5">
+            <span className="font-mono text-ivory font-medium truncate block mt-0.5">
               @{owner}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/70 border border-zinc-800 p-2.5">
-            <span className="block text-[10px] uppercase text-zinc-500 font-semibold">
+          <div className="rv-inset p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
               Files Changed
             </span>
-            <span className="font-mono text-zinc-200 font-medium block mt-0.5">
+            <span className="font-mono text-ivory font-medium block mt-0.5">
               {totalFilesChanged} {totalFilesChanged === 1 ? "file" : "files"}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/70 border border-zinc-800 p-2.5">
-            <span className="block text-[10px] uppercase text-zinc-500 font-semibold">
+          <div className="rv-inset p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
               Diff Size
             </span>
             <span className="font-mono font-medium block mt-0.5">
@@ -282,8 +282,8 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
               <span className="text-rose-400">−{totalDiff.del}</span>
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/70 border border-zinc-800 p-2.5">
-            <span className="block text-[10px] uppercase text-zinc-500 font-semibold">
+          <div className="rv-inset p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
               Flagged
             </span>
             <span className="font-mono text-amber-300 font-medium block mt-0.5">
@@ -292,7 +292,7 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-ash">
           Select any commit below or press Play to inspect its diff, evaluation swing, and suggested fixes.
         </p>
       </div>
@@ -307,12 +307,12 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
     : null;
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-sm flex flex-col gap-3.5 transition-all">
+    <div className="rv-panel p-5 flex flex-col gap-3.5 transition-all">
       {/* Header with Classification Badge */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <MoveBadge label={move.label} />
-          <span className="font-mono text-[11px] text-zinc-400 bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 rounded">
+          <span className="rv-inset font-mono text-[11px] text-ash px-1.5 py-0.5 rounded">
             {move.san}
           </span>
         </div>
@@ -324,7 +324,7 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
             setTimeout(() => setCopiedSha(null), 1500);
           }}
           title="Copy commit SHA"
-          className="font-mono text-[11px] font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 px-2 py-0.5 rounded transition cursor-pointer"
+          className="font-mono text-[11px] font-medium text-ivory/85 hover:text-ivory bg-white/4 hover:bg-crimson/10 border border-crimson/20 hover:border-crimson/45 px-2 py-0.5 rounded transition cursor-pointer"
         >
           {copiedSha === move.commitSha ? "Copied!" : move.commitSha}
         </button>
@@ -332,14 +332,14 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
 
       {/* Commit Message */}
       <div>
-        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
+        <p className="text-[15px] font-semibold text-ivory leading-snug">
           {move.commitMessage}
         </p>
       </div>
 
       {/* LLM / Evaluator Reason */}
-      <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 p-3 border border-zinc-100 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-        <span className="font-semibold text-zinc-800 dark:text-zinc-200 block mb-0.5">
+      <div className="rv-inset p-3 text-xs text-ivory/80 leading-relaxed">
+        <span className="font-semibold text-ivory block mb-0.5">
           Why {move.label}
         </span>
         {move.reason}
@@ -348,20 +348,20 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
       {/* Suggested Fix ("Best move was...") */}
       {isProblematic && move.bestMove && (
         <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs flex flex-col gap-1">
-          <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+          <span className="text-emerald-300 font-semibold">
             Best move was…
           </span>
-          <p className="text-zinc-700 dark:text-zinc-200">{move.bestMove}</p>
+          <p className="text-ivory/85">{move.bestMove}</p>
         </div>
       )}
 
       {/* Commit Diff: opens a side-by-side popup on this same page */}
-      <div className="rounded-lg border border-zinc-800 bg-zinc-950/90 overflow-hidden">
-        <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-800 bg-zinc-900/70 text-[11px]">
+      <div className="rv-inset overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-crimson/12 bg-crimson/4 text-[11px]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-zinc-300">Commit Diff</span>
+            <span className="font-semibold text-ivory/85">Commit Diff</span>
             {diff.lines.length > 0 && (
-              <span className="font-mono text-zinc-400">
+              <span className="font-mono text-ash">
                 {diff.filesCount} {diff.filesCount === 1 ? "file" : "files"} ·{" "}
                 <span className="text-emerald-400">+{diff.additions}</span>{" "}
                 <span className="text-rose-400">−{diff.deletions}</span>
@@ -373,7 +373,7 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
               href={commitUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:text-emerald-300 hover:underline font-medium"
+              className="text-crimson-hover hover:text-ivory hover:underline font-medium transition-colors"
             >
               View on GitHub ↗
             </a>
@@ -385,7 +385,7 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
             type="button"
             disabled={diff.lines.length === 0}
             onClick={() => setIsDiffOpen(true)}
-            className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white font-semibold py-2 text-xs transition"
+            className="rv-btn w-full py-2 text-xs"
           >
             {diff.lines.length === 0 ? "No diff available" : "View Code Diff"}
           </button>
