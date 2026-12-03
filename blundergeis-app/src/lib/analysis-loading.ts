@@ -34,6 +34,12 @@ export const STAGE_MESSAGES: Record<AnalysisStage, string> = {
 export interface AnalysisFailure {
   title: string;
   message: string;
+  /**
+   * Whether "Try again" can help. False for a final answer (e.g. the PR is
+   * too small to review): the screen then offers only "Back to home".
+   * Defaults to true.
+   */
+  retryable?: boolean;
 }
 
 export type AnalysisLoadingState =

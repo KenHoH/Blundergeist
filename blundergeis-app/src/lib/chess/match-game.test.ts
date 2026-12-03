@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchGame } from "./match-game";
+import { hasGameFor, matchGame, MIN_PLIES } from "./match-game";
 import { Chess } from "chess.js";
 import { pgnToMoves, pgnToSequence } from "./pgn-to-moves";
 import type { MoveLabel } from "@/types/review";
@@ -58,6 +58,30 @@ describe("matchGame", () => {
     // The library has 72 games covering all buckets, so this should never throw.
     // Test validates the function handles extreme inputs gracefully.
     expect(() => matchGame(100, "draw", 1)).not.toThrow();
+  });
+});
+
+describe("hasGameFor", () => {
+  it("has no game for fewer than 3 board moves (PR too small after splitting)", () => {
+    expect(MIN_PLIES).toBe(3);
+    for (const outcome of ["white_win", "black_mate", "draw", "recovery_win"] as const) {
+      expect(hasGameFor(0, outcome)).toBe(false);
+      expect(hasGameFor(1, outcome)).toBe(false);
+      expect(hasGameFor(2, outcome)).toBe(false);
+    }
+  });
+
+  it("has a game for every move count 3 through 10 and every outcome", () => {
+    for (let n = 3; n <= 10; n++) {
+      for (const outcome of ["white_win", "black_mate", "draw", "recovery_win"] as const) {
+        expect(hasGameFor(n, outcome)).toBe(true);
+      }
+    }
+  });
+
+  it("caps more than 10 moves to the 10-move games", () => {
+    expect(hasGameFor(11, "white_win")).toBe(true);
+    expect(hasGameFor(50, "draw")).toBe(true);
   });
 });
 

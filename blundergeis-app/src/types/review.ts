@@ -46,3 +46,25 @@ export interface GameReviewPayload {
   accuracyScore: number;  // 0-100
   moves: ReviewMove[];
 }
+
+/**
+ * Why /api/review refused a PR it could otherwise read (HTTP 422):
+ *   NO_GRADABLE_COMMITS – every commit is a merge commit or empty
+ *   PR_TOO_SMALL        – fewer than `minMoves` board moves even after
+ *                         splitting 1–2 commits by file/hunk, so no game fits
+ */
+export type ReviewErrorCode = "NO_GRADABLE_COMMITS" | "PR_TOO_SMALL";
+
+export interface ReviewErrorBody {
+  code: ReviewErrorCode;
+  /** Human-readable explanation, safe to show as-is. */
+  error: string;
+  /** Commits counted for the review (merge and empty commits excluded). */
+  totalCommits: number;
+  /** All commits on the PR before filtering. */
+  rawCommitCount: number;
+  /** Board moves after grouping/splitting. */
+  moveCount: number;
+  /** Fewest board moves the game library supports. */
+  minMoves: number;
+}

@@ -47,7 +47,8 @@ function LoadingScreen({ state }: { state: VisibleState }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  const retryRef = useRef<HTMLButtonElement>(null);
+  // The first action on the error screen: "Try again", or "Back to home" when retrying can't help.
+  const firstActionRef = useRef<HTMLButtonElement>(null);
   const [castleReady, setCastleReady] = useState(false);
   const titleId = useId();
   const statusId = useId();
@@ -111,7 +112,7 @@ function LoadingScreen({ state }: { state: VisibleState }) {
 
   // On error, put the keyboard on the way out.
   useEffect(() => {
-    if (phase === "error") retryRef.current?.focus({ preventScroll: true });
+    if (phase === "error") firstActionRef.current?.focus({ preventScroll: true });
   }, [phase]);
 
   useEffect(() => {
@@ -184,10 +185,17 @@ function LoadingScreen({ state }: { state: VisibleState }) {
               {state.failure.message}
             </p>
             <div className="al-actions">
-              <button ref={retryRef} type="button" onClick={retryAnalysis} className="rv-btn px-5 py-2.5 text-sm">
-                Try again
-              </button>
-              <button type="button" onClick={goHome} className="rv-btn-ghost px-5 py-2.5 text-sm">
+              {state.failure.retryable !== false && (
+                <button ref={firstActionRef} type="button" onClick={retryAnalysis} className="rv-btn px-5 py-2.5 text-sm">
+                  Try again
+                </button>
+              )}
+              <button
+                ref={state.failure.retryable === false ? firstActionRef : undefined}
+                type="button"
+                onClick={goHome}
+                className={`${state.failure.retryable === false ? "rv-btn" : "rv-btn-ghost"} px-5 py-2.5 text-sm`}
+              >
                 Back to home
               </button>
             </div>

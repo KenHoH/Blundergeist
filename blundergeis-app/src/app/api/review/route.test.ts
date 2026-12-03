@@ -72,6 +72,29 @@ function makeMove(index: number, combinedDiff: string) {
   };
 }
 
+function basePR() {
+  return {
+    owner: "acme",
+    repo: "app",
+    prNumber: 7,
+    title: "Harden Apple auth",
+    headSha: "head123",
+    prState: "open",
+    outcomeSignal: "passing",
+    moves: [
+      makeMove(0, "@@ -1,2 +1,2 @@\n-oldLine\n+newLine"),
+      makeMove(1, "@@ -10,1 +10,2 @@\n+addedLine"),
+      makeMove(2, ""),
+    ],
+    reviewComments: [],
+    totalCommits: 3,
+    rawCommitCount: 3,
+    totalFilesChanged: 2,
+    totalAdditions: 3,
+    totalDeletions: 1,
+  };
+}
+
 describe("POST /api/review", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,26 +103,7 @@ describe("POST /api/review", () => {
     redisSetMock.mockResolvedValue("OK");
     isPublicRepoMock.mockResolvedValue(true);
     rateLimitMock.mockResolvedValue(true);
-    fetchPRMock.mockResolvedValue({
-      owner: "acme",
-      repo: "app",
-      prNumber: 7,
-      title: "Harden Apple auth",
-      headSha: "head123",
-      prState: "open",
-      outcomeSignal: "passing",
-      moves: [
-        makeMove(0, "@@ -1,2 +1,2 @@\n-oldLine\n+newLine"),
-        makeMove(1, "@@ -10,1 +10,2 @@\n+addedLine"),
-        makeMove(2, ""),
-      ],
-      reviewComments: [],
-      totalCommits: 3,
-      rawCommitCount: 3,
-      totalFilesChanged: 2,
-      totalAdditions: 3,
-      totalDeletions: 1,
-    });
+    fetchPRMock.mockResolvedValue(basePR());
   });
 
   it("populates codeSnippet from move.combinedDiff when available", async () => {
@@ -162,7 +166,67 @@ describe("POST /api/review", () => {
 
     await POST(reviewRequest("https://github.com/Acme/App/pull/7"));
 
-    expect(redisGetMock).toHaveBeenCalledWith("review:v2:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v5:acme:app:7:head123");
+  });
+
+  it("rejects a PR that still has fewer than 3 board moves after splitting (PR_TOO_SMALL)", async () => {
+    // 1 real commit + 1 merge commit; the commit touches 2 files → 2 moves.
+    fetchPRMock.mockResolvedValue({
+      ...basePR(),
+      moves: [makeMove(0, "@@ -1 +1 @@\n-a\n+b"), makeMove(1, "@@ -1 +1 @@\n-c\n+d")],
+      totalCommits: 1,
+      rawCommitCount: 2,
+    });
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(body).toMatchObject({
+      code: "PR_TOO_SMALL",
+      totalCommits: 1,
+      rawCommitCount: 2,
+      moveCount: 2,
+      minMoves: 3,
+    });
+    expect(body.error).toContain("1 commit (1 merge or empty commit excluded)");
+    expect(body.error).toContain("2 board moves");
+    expect(body.error).toContain("at least 3 moves");
+    // Rejected before scoring: nothing is cached.
+    expect(redisSetMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts a 1-commit PR that splits into 3 board moves", async () => {
+    fetchPRMock.mockResolvedValue({
+      ...basePR(),
+      moves: [makeMove(0, "a"), makeMove(1, "b"), makeMove(2, "c")],
+      totalCommits: 1,
+      rawCommitCount: 1,
+    });
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).moves).toHaveLength(3);
+  });
+
+  it("rejects a PR whose commits are all merge or empty commits (NO_GRADABLE_COMMITS)", async () => {
+    fetchPRMock.mockResolvedValue({
+      ...basePR(),
+      moves: [],
+      totalCommits: 0,
+      rawCommitCount: 2,
+    });
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(422);
+    expect(body.code).toBe("NO_GRADABLE_COMMITS");
+    expect(body.error).toContain("2 commits but all are merge commits or empty");
   });
 
   it("rejects owner names with characters GitHub does not allow", async () => {

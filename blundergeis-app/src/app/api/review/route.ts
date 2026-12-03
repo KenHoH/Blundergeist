@@ -4,10 +4,10 @@ import { fetchPR } from "@/lib/github/fetch-pr";
 import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
-import { matchGame, hasGameFor, maxPliesForOutcome } from "@/lib/chess/match-game";
+import { matchGame, hasGameFor, maxPliesForOutcome, MIN_PLIES } from "@/lib/chess/match-game";
 import { pgnToSequence } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
-import type { GameReviewPayload, ReviewMove, MoveLabel } from "@/types/review";
+import type { GameReviewPayload, ReviewMove, MoveLabel, ReviewErrorBody } from "@/types/review";
 import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/github";
 import { isPublicRepo } from "@/lib/security/public-repo";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
@@ -53,6 +53,11 @@ function moveToCommitInput(move: NormalizedMove) {
     diffLineCount: totalAdditions + totalDeletions,
     scopeCreep,
   };
+}
+
+/** "1 commit", "3 commits". */
+function plural(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
 /**
@@ -183,7 +188,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:v5:${owner}:${repo}:${prNumber}:${headSha}`;
+    const payloadKey = `review:v5:${keyBase}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -197,14 +202,40 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // ── Validate: at least one gradable commit survived merge-commit filtering ──
     if (pr.moves.length === 0) {
       const mergeOnly = pr.rawCommitCount > 0 && pr.totalCommits === 0;
-      return NextResponse.json(
-        {
-          error: mergeOnly
-            ? `PR #${prNumber} has ${pr.rawCommitCount} commit${pr.rawCommitCount === 1 ? "" : "s"} but all are merge commits or empty. There are no gradable commits to review.`
-            : `PR #${prNumber} has no commits to review.`,
-        },
-        { status: 422 }
-      );
+      const body: ReviewErrorBody = {
+        code: "NO_GRADABLE_COMMITS",
+        error: mergeOnly
+          ? `PR #${prNumber} has ${plural(pr.rawCommitCount, "commit")} but all are merge commits or empty. There are no gradable commits to review.`
+          : `PR #${prNumber} has no commits to review.`,
+        totalCommits: pr.totalCommits,
+        rawCommitCount: pr.rawCommitCount,
+        moveCount: 0,
+        minMoves: MIN_PLIES,
+      };
+      return NextResponse.json(body, { status: 422 });
+    }
+
+    // ── Validate: enough board moves for a game in the library ──────────────────
+    // 1–2 gradable commits are first split into moves by file (or by hunk
+    // when a single commit touches one file). The library only has games for
+    // 3–10 moves, so a PR that is still below the minimum after splitting
+    // can't be represented: reject it before any scoring work.
+    if (pr.moves.length < MIN_PLIES) {
+      const excluded = pr.rawCommitCount - pr.totalCommits;
+      const excludedNote =
+        excluded > 0 ? `${plural(excluded, "merge or empty commit")} excluded` : "merge commits excluded";
+      const body: ReviewErrorBody = {
+        code: "PR_TOO_SMALL",
+        error:
+          `PR #${prNumber} has ${plural(pr.totalCommits, "commit")} (${excludedNote}), which gives ` +
+          `${plural(pr.moves.length, "board move")} after splitting by file and hunk. ` +
+          `A review needs at least ${MIN_PLIES} moves. Try a PR with more commits or changes.`,
+        totalCommits: pr.totalCommits,
+        rawCommitCount: pr.rawCommitCount,
+        moveCount: pr.moves.length,
+        minMoves: MIN_PLIES,
+      };
+      return NextResponse.json(body, { status: 422 });
     }
 
     // ── Validate: moves count is consistent with the gradable commit count ──

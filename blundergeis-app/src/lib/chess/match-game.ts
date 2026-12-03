@@ -29,7 +29,7 @@ interface GameEntry {
 }
 
 // PR commit counts are capped to this range after grouping
-const MIN_PLIES = 3;
+export const MIN_PLIES = 3;
 const MAX_PLIES = 10;
 
 /**
@@ -57,14 +57,20 @@ function normalizeOutcome(outcome: Outcome): string {
  * Use this BEFORE running the scoring pipeline so an unrepresentable PR
  * fails fast instead of producing a mismatched board.
  *
- * @param commitCount - Number of PR moves/commits (clamped 3–10)
+ * Too few moves is NOT clamped up: the library has no game for fewer than
+ * MIN_PLIES moves, so a PR that still has 1–2 board moves after splitting
+ * by file/hunk is unrepresentable and must be rejected by the caller.
+ * More than MAX_PLIES is capped (grouping never produces more than 10).
+ *
+ * @param commitCount - Number of PR board moves after grouping
  * @param outcome     - PR outcome from the Truth Layer
  * @returns true if a suitable game exists in the library
  */
 export function hasGameFor(commitCount: number, outcome: Outcome): boolean {
+  if (commitCount < MIN_PLIES) return false;
   const games = gamesData.games as GameEntry[];
   const targetOutcome = normalizeOutcome(outcome);
-  const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
+  const clampedCount = Math.min(MAX_PLIES, commitCount);
 
   // Exact bucket: the library is keyed by moveCount (3–10) × outcome,
   // with 3 genuine terminal games per bucket. A bucket game always has

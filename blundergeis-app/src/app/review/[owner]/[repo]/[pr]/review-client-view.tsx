@@ -19,6 +19,7 @@ import { BestMoveCard } from "@/components/best-move-card";
 import { MoveList } from "@/components/move-list";
 import { SummaryModal } from "@/components/summary-modal";
 import { useBoardSize } from "@/hooks/use-board-size";
+import { reviewRejection, ReviewRejectedError, type ReviewRejection } from "@/lib/review-rejection";
 import { useExplainBudget } from "@/hooks/use-explain-budget";
 import { TONE_TEXT, scoreExplanation, scoreTone } from "@/lib/review-verdict";
 
@@ -46,6 +47,8 @@ export default function ReviewClientView({
 }: ReviewClientViewProps) {
   const [payload, setPayload] = useState<GameReviewPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The API's final "this PR can't be reviewed" answer (HTTP 422).
+  const [rejection, setRejection] = useState<ReviewRejection | null>(null);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -53,6 +56,7 @@ export default function ReviewClientView({
   const handleRetry = useCallback(() => {
     setPayload(null);
     setError(null);
+    setRejection(null);
     setIsBannerDismissed(false);
     setRetryCount((c) => c + 1);
   }, []);
@@ -79,6 +83,8 @@ export default function ReviewClientView({
 
         if (!res.ok) {
           const body = await res.json().catch(() => ({ error: "Request failed" }));
+          const rejected = reviewRejection(res.status, body);
+          if (rejected) throw new ReviewRejectedError(rejected);
           throw new Error(body.error || `HTTP ${res.status}`);
         }
 
@@ -94,6 +100,16 @@ export default function ReviewClientView({
       } catch (err) {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : String(err);
+
+        // The PR can't be reviewed (too small, or only merge commits): a final
+        // answer, so no sample-game fallback and no "Try again".
+        if (err instanceof ReviewRejectedError) {
+          console.warn(`[review] PR rejected (${err.rejection.code}):`, message);
+          setRejection(err.rejection);
+          setPayload(null);
+          failAnalysis({ title: err.rejection.title, message, retryable: false });
+          return;
+        }
 
         // Rate limit: show specific guidance, no mock
         if (message.includes("rate limit") || message.includes("API rate limit")) {
@@ -141,6 +157,11 @@ export default function ReviewClientView({
       cancelAnalysis();
     };
   }, [owner, repo, prNumber, retryCount, handleRetry]);
+
+  // PR rejected by the API (too small / only merge commits)
+  if (rejection) {
+    return <ErrorScreen title={rejection.title}>{rejection.message}</ErrorScreen>;
+  }
 
   // Rate limit error screen
   if (error === "RATE_LIMIT") {
