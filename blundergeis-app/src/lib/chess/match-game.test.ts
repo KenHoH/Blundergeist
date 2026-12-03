@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { matchGame } from "./match-game";
-import { pgnToMoves } from "./pgn-to-moves";
+import { hasGameFor, matchGame, MIN_PLIES } from "./match-game";
+import { Chess } from "chess.js";
+import { pgnToMoves, pgnToSequence } from "./pgn-to-moves";
 import type { MoveLabel } from "@/types/review";
 
 describe("matchGame", () => {
@@ -57,6 +58,30 @@ describe("matchGame", () => {
     // The library has 72 games covering all buckets, so this should never throw.
     // Test validates the function handles extreme inputs gracefully.
     expect(() => matchGame(100, "draw", 1)).not.toThrow();
+  });
+});
+
+describe("hasGameFor", () => {
+  it("has no game for fewer than 3 board moves (PR too small after splitting)", () => {
+    expect(MIN_PLIES).toBe(3);
+    for (const outcome of ["white_win", "black_mate", "draw", "recovery_win"] as const) {
+      expect(hasGameFor(0, outcome)).toBe(false);
+      expect(hasGameFor(1, outcome)).toBe(false);
+      expect(hasGameFor(2, outcome)).toBe(false);
+    }
+  });
+
+  it("has a game for every move count 3 through 10 and every outcome", () => {
+    for (let n = 3; n <= 10; n++) {
+      for (const outcome of ["white_win", "black_mate", "draw", "recovery_win"] as const) {
+        expect(hasGameFor(n, outcome)).toBe(true);
+      }
+    }
+  });
+
+  it("caps more than 10 moves to the 10-move games", () => {
+    expect(hasGameFor(11, "white_win")).toBe(true);
+    expect(hasGameFor(50, "draw")).toBe(true);
   });
 });
 
@@ -122,5 +147,39 @@ describe("pgnToMoves", () => {
         expect(() => pgnToMoves(pgn, lbls)).not.toThrow();
       }
     }
+  });
+});
+
+describe("pgnToSequence", () => {
+  it("plays consecutive legal plies from startFen and ends on the game's real result", () => {
+    for (const outcome of ["white_win", "black_mate", "draw"] as const) {
+      for (let count = 1; count <= 10; count++) {
+        const pgn = matchGame(count, outcome, 3);
+        const labels: MoveLabel[] = Array(count).fill("Good");
+        const { startFen, moves } = pgnToSequence(pgn, labels);
+
+        const board = new Chess(startFen);
+        for (const m of moves) {
+          // Legal from the position shown just before it, and the same move.
+          const played = board.move({ from: m.fromSquare, to: m.toSquare, promotion: "q" });
+          expect(played.san).toBe(m.san);
+          expect(board.fen()).toBe(m.fen);
+          // Notation marks only what really happened on the board.
+          expect(m.san.endsWith("#")).toBe(board.isCheckmate());
+          expect(m.san.includes("+")).toBe(board.inCheck() && !board.isCheckmate());
+        }
+
+        const full = new Chess();
+        full.loadPgn(pgn);
+        expect(board.fen()).toBe(full.fen());
+      }
+    }
+  });
+
+  it("a one-commit PR plays only the final ply, from the position before it", () => {
+    const pgn = "1. a4 g5 2. e4 f6 3. Qh5#";
+    const { startFen, moves } = pgnToSequence(pgn, ["Good"]);
+    expect(moves.map((m) => m.san)).toEqual(["Qh5#"]);
+    expect(new Chess(startFen).moveNumber()).toBe(3);
   });
 });

@@ -29,7 +29,7 @@ export default function ReviewPage({ params }: ReviewPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center font-mono text-sm">
+        <div className="min-h-screen bg-ink text-ash flex items-center justify-center font-mono text-sm">
           Loading review...
         </div>
       }

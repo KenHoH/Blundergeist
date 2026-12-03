@@ -151,12 +151,12 @@ export function parseUnifiedDiff(diffText: string): DiffRow[] {
 // ---------------------------------------------------------------------------
 
 function cellClass(kind: DiffRowKind, side: "old" | "new"): string {
-  if (kind === "hunk-header") return "text-zinc-500 bg-zinc-900/80 italic";
-  if (kind === "context") return "text-zinc-400";
+  if (kind === "hunk-header") return "text-ash/70 bg-crimson/5 italic";
+  if (kind === "context") return "text-ash";
   if (side === "old") {
-    return kind === "addition" ? "bg-zinc-900/40 text-zinc-700" : "text-rose-400 bg-rose-950/40";
+    return kind === "addition" ? "bg-white/2 text-ash/40" : "text-rose-300 bg-rose-950/40";
   }
-  return kind === "deletion" ? "bg-zinc-900/40 text-zinc-700" : "text-emerald-400 bg-emerald-950/40";
+  return kind === "deletion" ? "bg-white/2 text-ash/40" : "text-emerald-300 bg-emerald-950/40";
 }
 
 function statusBadge(status: FileStatus): { label: string; className: string } {
@@ -193,8 +193,8 @@ function FileListItem({
       title={file.path}
       className={`w-full text-left flex items-center gap-2 px-3 py-1.5 text-[11px] font-mono transition-colors rounded
         ${isSelected
-          ? "bg-zinc-700/70 text-zinc-100"
-          : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200"
+          ? "bg-crimson/15 text-ivory ring-1 ring-inset ring-crimson/40"
+          : "text-ash hover:bg-crimson/8 hover:text-ivory"
         }`}
     >
       <span
@@ -208,7 +208,7 @@ function FileListItem({
           <span className="text-emerald-500">+{file.additions}</span>
         )}
         {file.additions > 0 && file.deletions > 0 && (
-          <span className="text-zinc-600 mx-0.5">·</span>
+          <span className="text-ash/50 mx-0.5">·</span>
         )}
         {file.deletions > 0 && (
           <span className="text-rose-500">−{file.deletions}</span>
@@ -287,23 +287,23 @@ export function CommitDiffModal({
         aria-modal="true"
         aria-label={`Code diff for commit ${commitSha}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-6xl h-[88vh] rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[88vh] rounded-2xl bg-[#0a0405] border border-crimson/25 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_-18px_rgba(201,22,36,0.5)] flex flex-col overflow-hidden"
       >
         {/* ── Top bar ── */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-zinc-800 shrink-0 bg-zinc-900/80">
+        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-crimson/15 shrink-0 bg-[linear-gradient(180deg,rgba(201,22,36,0.08),rgba(201,22,36,0.02))]">
           <div className="min-w-0 flex items-center gap-3">
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-zinc-50 truncate leading-tight">
+              <h2 className="font-display text-lg font-semibold text-ivory truncate leading-tight">
                 {commitMessage}
               </h2>
-              <p className="text-[11px] font-mono text-zinc-500 truncate mt-0.5">
+              <p className="text-[11px] font-mono text-ash truncate mt-0.5">
                 {commitSha}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {files.length > 0 && (
-              <span className="text-[11px] font-mono text-zinc-400 hidden sm:block">
+              <span className="text-[11px] font-mono text-ash hidden sm:block">
                 {files.length} {files.length === 1 ? "file" : "files"}&nbsp;·&nbsp;
                 <span className="text-emerald-400">+{totalAdditions}</span>
                 &nbsp;
@@ -314,7 +314,7 @@ export function CommitDiffModal({
               type="button"
               onClick={onClose}
               aria-label="Close code diff"
-              className="text-zinc-500 hover:text-zinc-200 text-lg leading-none transition"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-ash hover:bg-crimson/15 hover:text-ivory text-lg leading-none transition"
             >
               ✕
             </button>
@@ -337,19 +337,19 @@ export function CommitDiffModal({
         {/* ── Body: file list + diff pane ── */}
         {files.length === 0 ? (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-sm text-zinc-500">No diff available for this move.</p>
+            <p className="text-sm text-ash">No diff available for this move.</p>
           </div>
         ) : (
           <div className="flex-1 flex overflow-hidden min-h-0">
 
             {/* Left: file list */}
-            <div className="w-56 shrink-0 flex flex-col border-r border-zinc-800 bg-zinc-900/50 overflow-hidden">
-              <div className="px-3 py-2 border-b border-zinc-800 shrink-0">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            <div className="w-56 shrink-0 flex flex-col border-r border-crimson/15 bg-black/30 overflow-hidden">
+              <div className="px-3 py-2 border-b border-crimson/15 shrink-0">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ash">
                   Files · {files.length}
                 </span>
               </div>
-              <div className="flex-1 overflow-y-auto py-1 px-1 space-y-0.5">
+              <div className="rv-scroll flex-1 overflow-y-auto py-1 px-1 space-y-0.5">
                 {files.map((file, idx) => (
                   <FileListItem
                     key={file.path + idx}
@@ -366,7 +366,7 @@ export function CommitDiffModal({
 
               {/* File header */}
               {selectedFile && (
-                <div className="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-zinc-800 bg-zinc-900/60 font-mono text-[11px]">
+                <div className="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-crimson/15 bg-crimson/4 font-mono text-[11px]">
                   {(() => {
                     const badge = statusBadge(selectedFile.status);
                     return (
@@ -377,7 +377,7 @@ export function CommitDiffModal({
                       </span>
                     );
                   })()}
-                  <span className="text-zinc-200 truncate flex-1" title={selectedFile.path}>
+                  <span className="text-ivory/90 truncate flex-1" title={selectedFile.path}>
                     {selectedFile.previousPath
                       ? `${selectedFile.previousPath} → ${selectedFile.path}`
                       : selectedFile.path}
@@ -386,25 +386,25 @@ export function CommitDiffModal({
                     <span className="text-emerald-400">+{selectedFile.additions}</span>
                     <span className="text-rose-400">−{selectedFile.deletions}</span>
                   </span>
-                  <span className="shrink-0 text-zinc-600 capitalize hidden sm:inline">
+                  <span className="shrink-0 text-ash/60 capitalize hidden sm:inline">
                     {selectedFile.status}
                   </span>
                 </div>
               )}
 
               {/* Column headers */}
-              <div className="shrink-0 grid grid-cols-2 border-b border-zinc-800 bg-zinc-900/40 font-mono text-[10px] text-zinc-600">
-                <div className="px-3 py-1 border-r border-zinc-800">Before</div>
+              <div className="shrink-0 grid grid-cols-2 border-b border-crimson/15 bg-black/30 font-mono text-[10px] uppercase tracking-wider text-ash/70">
+                <div className="px-3 py-1 border-r border-crimson/15">Before</div>
                 <div className="px-3 py-1">After</div>
               </div>
 
               {/* Diff rows */}
               <div
                 ref={diffPaneRef}
-                className="flex-1 overflow-auto font-mono text-[11px] bg-zinc-950/90"
+                className="rv-scroll flex-1 overflow-auto font-mono text-[11px] bg-black/40"
               >
                 {rows.length === 0 ? (
-                  <p className="p-5 text-xs text-zinc-500">No inline diff available for this file.</p>
+                  <p className="p-5 text-xs text-ash">No inline diff available for this file.</p>
                 ) : (
                   <div className="grid grid-cols-2">
                     {rows.map((row, i) => (
@@ -412,14 +412,14 @@ export function CommitDiffModal({
                         // Hunk header spans both columns
                         <div
                           key={i}
-                          className="col-span-2 px-3 py-0.5 bg-zinc-900/70 text-zinc-500 italic border-y border-zinc-800/60 text-[10px]"
+                          className="col-span-2 px-3 py-0.5 bg-crimson/6 text-ash/80 italic border-y border-crimson/12 text-[10px]"
                         >
                           {row.oldLine}
                         </div>
                       ) : (
                         <React.Fragment key={i}>
                           <div
-                            className={`px-3 py-0.5 border-r border-zinc-800/60 whitespace-pre-wrap break-all ${cellClass(row.kind, "old")}`}
+                            className={`px-3 py-0.5 border-r border-crimson/12 whitespace-pre-wrap break-all ${cellClass(row.kind, "old")}`}
                           >
                             {row.oldLine}
                           </div>
@@ -439,9 +439,9 @@ export function CommitDiffModal({
         )}
 
         {/* ── Footer: keyboard hint ── */}
-        <div className="shrink-0 flex items-center gap-4 px-5 py-2 border-t border-zinc-800 bg-zinc-900/60 text-[10px] text-zinc-600">
-          <span><kbd className="font-mono">↑↓</kbd> navigate files</span>
-          <span><kbd className="font-mono">Esc</kbd> close</span>
+        <div className="shrink-0 flex items-center gap-4 px-5 py-2 border-t border-crimson/15 bg-black/30 text-[10px] text-ash/70">
+          <span><kbd className="rounded border border-white/15 bg-white/5 px-1 font-mono text-ivory/80">↑↓</kbd> navigate files</span>
+          <span><kbd className="rounded border border-white/15 bg-white/5 px-1 font-mono text-ivory/80">Esc</kbd> close</span>
         </div>
       </div>
     </div>

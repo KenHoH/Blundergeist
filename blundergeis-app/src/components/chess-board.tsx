@@ -67,6 +67,11 @@ const ghostPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Elem
   ),
 };
 
+/** The ghost set's image files, so a page can have them decoded before it shows the board. */
+export const GHOST_PIECE_SRCS = (Object.keys(ghostPieces) as PieceType[]).map(
+  (piece) => `/img/pieces/Ghosts/${piece}.png`
+);
+
 const standardPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Element> = {
   wP: ({ squareWidth }: CustomPieceProps) => (
     <img src="/img/pieces/wP.png" style={{ width: squareWidth, height: squareWidth }} alt="White Pawn" />
@@ -146,9 +151,9 @@ export function ChessBoard({
     return (
       <div
         style={{ width: boardWidth, height: boardWidth }}
-        className="flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg animate-pulse"
+        className="flex items-center justify-center bg-crimson/7 rounded-lg animate-pulse"
       >
-        <span className="text-sm text-zinc-400">Loading board...</span>
+        <span className="text-sm text-ash">Loading board…</span>
       </div>
     );
   }
@@ -226,7 +231,7 @@ export function ChessBoard({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg shadow-md border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-hidden rounded-lg border border-crimson/25 shadow-[0_0_30px_-10px_rgba(201,22,36,0.45)]">
       <Chessboard
         id="blundergeist-board"
         position={position}
