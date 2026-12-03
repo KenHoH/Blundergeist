@@ -1,7 +1,14 @@
 {
-  "name": "my-app",
+  "name": "blundergeist",
   "version": "0.1.0",
   "private": true,
+  "description": "Reviews GitHub pull requests as a chess game, with an AI judge.",
+  "license": "MIT",
+  "author": "blundergeist team",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KenHoH/Blundergeist.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
