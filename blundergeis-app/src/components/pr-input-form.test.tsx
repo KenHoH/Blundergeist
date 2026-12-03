@@ -7,6 +7,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { PrInputForm, parsePrInput } from "./pr-input-form";
+import { cancelAnalysis } from "../lib/analysis-loading";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -43,6 +44,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  // A submit opens the shared loading-screen store; reset it for the next test.
+  cancelAnalysis();
 });
 
 describe("PrInputForm", () => {

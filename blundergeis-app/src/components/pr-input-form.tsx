@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { enterDelay } from "../hooks/use-enter-animations";
+import { beginAnalysis, warmAnalysisBackdrop } from "../lib/analysis-loading";
 
 interface ParsedPr {
   owner: string;
@@ -106,10 +107,15 @@ export function PrInputForm() {
       return;
     }
 
+    // Opens the full-screen loading transition (analysis-loading-screen.tsx);
+    // the review page takes it from there. Refused while one is already running.
+    const href = `/review/${target.owner}/${target.repo}/${target.pr}`;
+    if (!beginAnalysis(href)) return;
+
     setError("");
     busyRef.current = true;
     setBusy(true);
-    router.push(`/review/${target.owner}/${target.repo}/${target.pr}`);
+    router.push(href);
   };
 
   // Fills the field only; the user still has to press Review PR.
@@ -148,6 +154,9 @@ export function PrInputForm() {
     <div className="flex w-full max-w-2xl flex-col items-center gap-3">
       <form
         onSubmit={handleSubmit}
+        // Start fetching the loading screen's backdrop once a review looks likely.
+        onPointerEnter={warmAnalysisBackdrop}
+        onFocus={warmAnalysisBackdrop}
         noValidate
         aria-busy={busy}
         className="flex w-full flex-col gap-2.5 sm:flex-row"

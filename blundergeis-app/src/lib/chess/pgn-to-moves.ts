@@ -5,13 +5,15 @@ import type { MoveLabel } from "@/types/review";
 // PGN → Move Data
 // Converts a complete (terminal) PGN game into per-commit show-layer data.
 //
-// Key guarantee: the last commit ALWAYS maps to the game's final ply, so
-// the board always reaches checkmate or draw — never stops mid-game.
-//
-// When the game has more plies than commits, N evenly-spaced plies are
-// sampled: indices 0, step, 2*step, … and the last ply is always forced
-// as the final sample.  When the game has fewer plies than commits, the
-// last game ply is repeated for the remaining commits.
+// The commits play the game's LAST N plies, one ply each, in order, starting
+// from the position just before them (`startFen`). So:
+//   - every board move is a legal move from the position shown before it,
+//   - the last commit always lands on the game's final ply, so the board
+//     still reaches the real checkmate or draw,
+//   - SAN comes straight from chess.js, so "+" and "#" appear only when the
+//     move really gives check or mate.
+// (An earlier version sampled plies spread across the whole game, which made
+// moves jump between unrelated positions, e.g. "Qh5#" as the first move.)
 // ---------------------------------------------------------------------------
 
 /** Sound type mapped from the move label (Truth Layer → Show Layer). */
@@ -33,6 +35,13 @@ export interface ChessMove {
   soundType: SoundType;
 }
 
+/** The commits' board moves plus the position they start from. */
+export interface ChessSequence {
+  /** Board before the first commit's move. */
+  startFen: string;
+  moves: ChessMove[];
+}
+
 // ---------------------------------------------------------------------------
 // Label → SoundType mapping
 // ---------------------------------------------------------------------------
@@ -46,39 +55,16 @@ function labelToSoundOverride(label: MoveLabel): SoundType | null {
     case "Good":
     case "Inaccuracy":
     case "Mistake":
-      return null; // let chess.js flags decide
+      return null; // let the move itself decide
   }
 }
 
-function flagsToSoundType(flags: string, isCheckmate: boolean): SoundType {
+function moveSoundType(san: string, flags: string, isCheckmate: boolean): SoundType {
   if (isCheckmate) return "mate";
-  if (flags.includes("ch") || flags.includes("+")) return "check";
+  if (san.includes("+")) return "check";
+  // chess.js flags: c = capture, e = en passant capture
   if (flags.includes("c") || flags.includes("e")) return "capture";
   return "move";
-}
-
-// ---------------------------------------------------------------------------
-// Sampling helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Returns `n` indices into an array of length `total`, always including 0
- * and total-1 (the last element), evenly distributed in between.
- *
- * Example: total=14, n=4 → [0, 4, 9, 13]
- */
-function sampleIndices(total: number, n: number): number[] {
-  if (n === 1) return [total - 1];
-
-  const indices: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (i === n - 1) {
-      indices.push(total - 1); // always land on the last ply
-    } else {
-      indices.push(Math.round((i / (n - 1)) * (total - 1)));
-    }
-  }
-  return indices;
 }
 
 // ---------------------------------------------------------------------------
@@ -86,25 +72,20 @@ function sampleIndices(total: number, n: number): number[] {
 // ---------------------------------------------------------------------------
 
 /**
- * Parses a complete PGN game and maps each commit to a show-layer move.
+ * Parses a complete PGN game and maps each commit to one consecutive ply at
+ * the end of the game.
  *
- * @param pgn    - Complete PGN string from games.json (must end in a terminal
- *                 position: checkmate or draw).
- * @param labels - Truth Layer labels in commit order. Length = number of PR
- *                 commits/moves. Used to override SoundType.
- * @returns Array of ChessMove in commit order (0-based index), where the
- *          last entry always corresponds to the game's terminal position.
- * @throws If the PGN is invalid or empty.
+ * @param pgn    - Complete PGN string from games.json (ends in checkmate or draw).
+ * @param labels - Truth Layer labels in commit order; one ply per label.
+ * @throws If the PGN is invalid, empty, or shorter than the label count.
  */
-export function pgnToMoves(pgn: string, labels: MoveLabel[]): ChessMove[] {
+export function pgnToSequence(pgn: string, labels: MoveLabel[]): ChessSequence {
   const chess = new Chess();
 
   try {
     chess.loadPgn(pgn);
   } catch (err) {
-    throw new Error(
-      `[pgn-to-moves] Failed to parse PGN: ${String(err)}\n${pgn}`
-    );
+    throw new Error(`[pgn-to-moves] Failed to parse PGN: ${String(err)}\n${pgn}`);
   }
 
   const history = chess.history({ verbose: true });
@@ -120,46 +101,31 @@ export function pgnToMoves(pgn: string, labels: MoveLabel[]): ChessMove[] {
       `were requested — the game cannot represent this PR:\n${pgn}`
     );
   }
-  const indices = sampleIndices(history.length, n);
 
-interface PlyData {
-  san: string;
-  from: string;
-  to: string;
-  flags: string;
-  fenAfter: string;
-  isCheckmate: boolean;
-}
-
-  // Replay from scratch to capture FEN after each ply
+  const first = history.length - n;
   const replay = new Chess();
-  const replayedMoves: PlyData[] = [];
+  for (let i = 0; i < first; i++) replay.move(history[i].san);
+  const startFen = replay.fen();
 
-  for (let i = 0; i < history.length; i++) {
-    replay.move(history[i].san);
-    replayedMoves.push({
-      san: history[i].san,
-      from: history[i].from,
-      to: history[i].to,
-      flags: history[i].flags,
-      fenAfter: replay.fen(),
-      isCheckmate: replay.isCheckmate(),
-    });
-  }
-
-  return indices.map((plyIndex, i) => {
-    const ply = replayedMoves[plyIndex];
-    const label = labels[i];
-    const override = labelToSoundOverride(label);
-    const soundType = override ?? flagsToSoundType(ply.flags, ply.isCheckmate);
-
+  const moves = labels.map((label, i) => {
+    const ply = history[first + i];
+    replay.move(ply.san);
+    const soundType =
+      labelToSoundOverride(label) ?? moveSoundType(ply.san, ply.flags, replay.isCheckmate());
     return {
-      index:      i,
-      fen:        ply.fenAfter,
-      san:        ply.san,
+      index: i,
+      fen: replay.fen(),
+      san: ply.san,
       fromSquare: ply.from,
-      toSquare:   ply.to,
+      toSquare: ply.to,
       soundType,
     };
   });
+
+  return { startFen, moves };
+}
+
+/** Just the moves of {@link pgnToSequence}. */
+export function pgnToMoves(pgn: string, labels: MoveLabel[]): ChessMove[] {
+  return pgnToSequence(pgn, labels).moves;
 }

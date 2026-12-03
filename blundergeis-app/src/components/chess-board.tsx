@@ -67,6 +67,11 @@ const ghostPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Elem
   ),
 };
 
+/** The ghost set's image files, so a page can have them decoded before it shows the board. */
+export const GHOST_PIECE_SRCS = (Object.keys(ghostPieces) as PieceType[]).map(
+  (piece) => `/img/pieces/Ghosts/${piece}.png`
+);
+
 const standardPieces: Record<PieceType, (props: CustomPieceProps) => React.JSX.Element> = {
   wP: ({ squareWidth }: CustomPieceProps) => (
     <img src="/img/pieces/wP.png" style={{ width: squareWidth, height: squareWidth }} alt="White Pawn" />

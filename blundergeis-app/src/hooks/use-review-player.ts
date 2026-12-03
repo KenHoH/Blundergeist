@@ -6,7 +6,15 @@ import { useChessSounds } from "./use-chess-sounds";
 
 const STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) {
+/**
+ * @param startFen - Board before the first commit (the payload's startFen);
+ *                   the standard starting position when omitted.
+ */
+export function useReviewPlayer(
+  moves: ReviewMove[],
+  autoPlayIntervalMs = 1600,
+  startFen: string = STARTING_FEN
+) {
   const [currentIndex, setCurrentIndex] = useState(0); // 0 = start of game
   const [isPlaying, setIsPlaying] = useState(false);
   const { playSound } = useChessSounds();
@@ -14,7 +22,7 @@ export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) 
   const currentMove: ReviewMove | null =
     currentIndex > 0 && currentIndex <= moves.length ? moves[currentIndex - 1] : null;
 
-  const currentFen = currentMove ? currentMove.fen : STARTING_FEN;
+  const currentFen = currentMove ? currentMove.fen : startFen;
   const currentEval = currentMove ? currentMove.evalScore : 0;
   const lastBoardMove = currentMove
     ? { from: currentMove.fromSquare, to: currentMove.toSquare }
@@ -59,6 +67,13 @@ export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) 
     goToMove(moves.length);
   }, [goToMove, moves.length]);
 
+  /** Play the review again from the first commit. */
+  const replay = useCallback(() => {
+    if (moves.length === 0) return;
+    goToMove(1);
+    setIsPlaying(true);
+  }, [goToMove, moves.length]);
+
   const togglePlay = useCallback(() => {
     if (!isPlaying && currentIndex >= moves.length) {
       goToMove(0);
@@ -84,9 +99,13 @@ export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      const target = e.target instanceof Element ? e.target : null;
+      // Typing, and anything inside an open dialog, isn't board navigation.
+      if (target?.closest("input, textarea, select, [contenteditable], dialog, [role='dialog']")) {
         return;
       }
+      // Space on a focused button or link activates it rather than Play.
+      if (e.key === " " && target?.closest("button, a[href], [role='button']")) return;
 
       if (e.key === "ArrowRight") {
         e.preventDefault();
@@ -118,5 +137,6 @@ export function useReviewPlayer(moves: ReviewMove[], autoPlayIntervalMs = 1600) 
     firstMove,
     lastMove,
     togglePlay,
+    replay,
   };
 }
