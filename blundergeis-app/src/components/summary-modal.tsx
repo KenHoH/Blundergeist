@@ -65,35 +65,42 @@ export function SummaryModal({
   const outcome = getOutcomeBanner();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-6 shadow-2xl flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="summary-title"
+        className="w-full max-w-md rounded-2xl border border-crimson/25 bg-[#0d0607] bg-[linear-gradient(180deg,rgba(201,22,36,0.08),transparent_40%)] p-6 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_-18px_rgba(201,22,36,0.5)] flex flex-col gap-5"
+      >
         {/* Outcome Header */}
-        <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
+        <div className="flex items-center justify-between border-b border-crimson/15 pb-4">
           <div>
-            <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+            <h2 id="summary-title" className="font-display text-2xl font-semibold leading-tight text-ivory">
               {outcome.title}
             </h2>
-            <p className="text-xs text-zinc-500">{payload.repo} #{payload.prNumber}</p>
+            <p className="mt-0.5 font-mono text-xs text-ash">{payload.repo} #{payload.prNumber}</p>
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-lg"
+            aria-label="Close report"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-ash hover:bg-crimson/15 hover:text-ivory text-lg transition"
           >
             ✕
           </button>
         </div>
 
         {/* Accuracy Score Card */}
-        <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-4 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
+        <div className="rv-inset rounded-xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs uppercase font-semibold text-zinc-500">
+            <span className="text-[11px] uppercase tracking-[0.18em] font-semibold text-ash">
               PR Code Quality Score
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-50 font-mono">
-                {payload.accuracyScore}%
+              <span className="font-display text-4xl font-bold text-ivory">
+                {payload.accuracyScore}
+                <span className="text-crimson">%</span>
               </span>
-              <span className="text-xs text-zinc-400">accuracy</span>
+              <span className="text-xs text-ash">accuracy</span>
             </div>
           </div>
 
@@ -106,7 +113,7 @@ export function SummaryModal({
 
         {/* Move Classification Breakdown */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
+          <span className="text-[11px] font-semibold text-ash uppercase tracking-[0.18em]">
             Commit Classifications
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -129,7 +136,7 @@ export function SummaryModal({
                   <span className={`font-semibold ${b.text}`}>
                     {b.icon} {lbl}
                   </span>
-                  <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                  <span className="font-mono font-bold text-ivory">
                     {labelCounts[lbl]}
                   </span>
                 </div>
@@ -145,13 +152,13 @@ export function SummaryModal({
               onClose();
               onReplay();
             }}
-            className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 text-xs transition shadow-sm"
+            className="rv-btn flex-1 py-2.5 text-xs"
           >
             Replay Review
           </button>
           <button
             onClick={onClose}
-            className="flex-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 font-semibold py-2.5 text-xs transition"
+            className="rv-btn-ghost flex-1 py-2.5 text-xs"
           >
             Close
           </button>
