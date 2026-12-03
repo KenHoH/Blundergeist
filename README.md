@@ -22,6 +22,8 @@ cd Blundergeist/blundergeis-app
 npm ci
 ```
 
+Run all commands inside `blundergeis-app/`.
+
 ## Set up environment variables
 
 ```bash
@@ -65,12 +67,12 @@ npm run lint
 
 ## Project layout
 
-- `src/app/` – pages and API routes (`/api/review`, `/api/explain`)
-- `src/lib/github/` – read pull requests and group commits
-- `src/lib/chess/` – match commits to chess games
-- `src/lib/scoring/` – move scores and the AI judge
-- `src/lib/security/` – public-repo check and rate limit
-- `src/lib/cache/` – Redis cache
+- `blundergeis-app/src/app/` – pages and API routes (`/api/review`, `/api/explain`)
+- `blundergeis-app/src/lib/github/` – read pull requests and group commits
+- `blundergeis-app/src/lib/chess/` – match commits to chess games
+- `blundergeis-app/src/lib/scoring/` – move scores and the AI judge
+- `blundergeis-app/src/lib/security/` – public-repo check and rate limit
+- `blundergeis-app/src/lib/cache/` – Redis cache
 
 ## License
 
