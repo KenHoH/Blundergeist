@@ -96,6 +96,6 @@ describe("POST /api/review", () => {
     expect(body.moves[0].codeSnippet).toBe("@@ -1,2 +1,2 @@\n-oldLine\n+newLine");
     expect(body.moves[1].codeSnippet).toBe("@@ -10,1 +10,2 @@\n+addedLine");
     expect(body.moves[2].codeSnippet).toBeUndefined();
-    expect(redisGetMock).toHaveBeenCalledWith("review:v2:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v5:acme:app:7:head123");
   });
 });

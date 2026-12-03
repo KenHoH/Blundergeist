@@ -4,11 +4,28 @@ import React, { useState } from "react";
 import { ReviewMove, MoveLabel, GameReviewPayload } from "../types/review";
 import { CommitDiffModal } from "./commit-diff-modal";
 import { parseDiffByFile } from "./commit-diff-modal";
+import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
+import { moveNotation } from "@/lib/chess/notation";
+import {
+  ISSUE_LABELS,
+  LABEL_ORDER,
+  TONE_BADGE,
+  TONE_TEXT,
+  countIssues,
+  countLabels,
+  reviewVerdict,
+  scoreExplanation,
+  scoreTone,
+} from "@/lib/review-verdict";
 
 export interface BestMoveCardProps {
+  /** The selected commit; null shows the PR summary. */
   move: ReviewMove | null;
-  prTitle?: string;
-  payload?: GameReviewPayload;
+  payload: GameReviewPayload;
+  /** The page's explanation budget (shared with the commit list). */
+  explain: ExplainBudgetState;
+  /** False in demo mode: explanations can't be requested. */
+  explainEnabled: boolean;
 }
 
 export function getDiffStats(codeSnippet?: string): {
@@ -182,176 +199,201 @@ export function MoveBadge({ label }: { label: MoveLabel }) {
   );
 }
 
-function getCiStatusSummary(outcome: GameReviewPayload["outcome"]): {
-  label: string;
-  badgeClass: string;
-} {
-  switch (outcome) {
-    case "white_win":
-      return {
-        label: "CI Passing",
-        badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-      };
-    case "recovery_win":
-      return {
-        label: "Recovered / Passing",
-        badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/40",
-      };
-    case "black_mate":
-      return {
-        label: "CI Failed",
-        badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-      };
-    case "draw":
-      return {
-        label: "Checks Pending",
-        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-      };
-  }
+export function BestMoveCard({ move, payload, explain, explainEnabled }: BestMoveCardProps) {
+  if (!move) return <PrSummaryCard payload={payload} />;
+  // Keyed so the diff popup and copy state reset per commit.
+  return (
+    <CommitCard
+      key={move.commitSha}
+      move={move}
+      repo={payload.repo}
+      explain={explain}
+      explainEnabled={explainEnabled}
+    />
+  );
 }
 
-export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
-  const [copiedSha, setCopiedSha] = useState<string | null>(null);
+/** "Unknown author", "@a", or "@a +2" for several commit authors. */
+function authorsSummary(moves: readonly ReviewMove[]): string {
+  const all = [
+    ...new Set(moves.flatMap((m) => (m.author ? m.author.split(", ") : []))),
+  ];
+  if (all.length === 0) return "Unknown";
+  return all.length === 1 ? all[0] : `${all[0]} +${all.length - 1}`;
+}
+
+const TILE_LABEL =
+  "block whitespace-nowrap text-[10px] uppercase tracking-wider text-ash/80 font-semibold";
+
+/** Selected position 0: the verdict first, then the PR's numbers. */
+function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
+  const totalFilesChanged =
+    new Set(
+      payload.moves
+        .flatMap((m) => (m.codeSnippet ? m.codeSnippet.split("\n") : []))
+        .filter((l) => l.startsWith("@@ "))
+        .map((l) => l.replace(/^@@\s*/, "").trim())
+    ).size || payload.moves.filter((m) => Boolean(m.codeSnippet)).length;
+  const totalDiff = payload.moves.reduce(
+    (acc, m) => {
+      const s = getDiffStats(m.codeSnippet);
+      return { add: acc.add + s.additions, del: acc.del + s.deletions };
+    },
+    { add: 0, del: 0 }
+  );
+  const issueCount = countIssues(payload.moves);
+  const counts = countLabels(payload.moves);
+  const verdict = reviewVerdict(payload);
+  const authors = authorsSummary(payload.moves);
+
+  return (
+    <div className="rv-panel p-5 flex flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
+          PR Summary
+        </span>
+        <span
+          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${TONE_BADGE[verdict.tone]}`}
+          title={verdict.detail}
+        >
+          {verdict.label}
+        </span>
+      </div>
+
+      {/* Verdict: score, what it's made of, CI */}
+      <div className="flex items-center gap-4">
+        <span
+          className={`font-display text-4xl font-bold leading-none ${TONE_TEXT[scoreTone(payload.accuracyScore)]}`}
+        >
+          {payload.accuracyScore}%
+        </span>
+        <div className="min-w-0 flex flex-col gap-1">
+          <p className="text-sm text-ivory/90 leading-snug">{scoreExplanation(payload.moves)}</p>
+          <p className="text-xs text-ash leading-snug">{verdict.detail}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" aria-label="Commit grades">
+        {LABEL_ORDER.filter((l) => counts[l] > 0).map((l) => {
+          const b = getLabelBadgeStyle(l);
+          return (
+            <span
+              key={l}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${b.bg} ${b.text} ${b.border}`}
+            >
+              <MoveLabelIcon label={l} className="size-3 shrink-0" />
+              {counts[l]} {l}
+            </span>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div className="rv-inset p-2.5 min-w-0">
+          <span className={TILE_LABEL}>{authors.includes("+") ? "Authors" : "Author"}</span>
+          <span className="font-mono text-ivory font-medium truncate block mt-0.5" title={authors}>
+            {authors}
+          </span>
+        </div>
+        <div className="rv-inset p-2.5 min-w-0">
+          <span className={TILE_LABEL}>Files</span>
+          <span className="font-mono text-ivory font-medium block mt-0.5">
+            {totalFilesChanged}
+          </span>
+        </div>
+        <div className="rv-inset p-2.5 min-w-0">
+          <span className={TILE_LABEL}>Diff</span>
+          <span className="font-mono font-medium block mt-0.5 whitespace-nowrap">
+            <span className="text-emerald-400">+{totalDiff.add}</span>{" "}
+            <span className="text-rose-400">−{totalDiff.del}</span>
+          </span>
+        </div>
+        <div className="rv-inset p-2.5 min-w-0">
+          <span className={TILE_LABEL}>Issues</span>
+          <span
+            className={`font-mono font-medium block mt-0.5 ${issueCount > 0 ? "text-amber-300" : "text-emerald-300"}`}
+          >
+            {issueCount}
+          </span>
+        </div>
+      </div>
+
+      <p className="text-xs text-ash">
+        Select a commit below or press Play to see its explanation, suggested fix and diff.
+      </p>
+    </div>
+  );
+}
+
+function CommitCard({
+  move,
+  repo,
+  explain,
+  explainEnabled,
+}: {
+  move: ReviewMove;
+  repo: string;
+  explain: ExplainBudgetState;
+  explainEnabled: boolean;
+}) {
   const [isDiffOpen, setIsDiffOpen] = useState(false);
 
-  if (!move) {
-    const owner = payload?.repo.split("/")[0] ?? "author";
-    const totalFilesChanged = payload
-      ? new Set(
-          payload.moves
-            .flatMap((m) => (m.codeSnippet ? m.codeSnippet.split("\n") : []))
-            .filter((l) => l.startsWith("@@ "))
-            .map((l) => l.replace(/^@@\s*/, "").trim())
-        ).size || payload.moves.filter((m) => Boolean(m.codeSnippet)).length
-      : 0;
-    const totalDiff = payload?.moves.reduce(
-      (acc, m) => {
-        const s = getDiffStats(m.codeSnippet);
-        return { add: acc.add + s.additions, del: acc.del + s.deletions };
-      },
-      { add: 0, del: 0 }
-    ) ?? { add: 0, del: 0 };
-    const issueCount =
-      payload?.moves.filter(
-        (m) => m.label === "Inaccuracy" || m.label === "Mistake" || m.label === "Blunder"
-      ).length ?? 0;
-    const ci = payload ? getCiStatusSummary(payload.outcome) : null;
-
-    return (
-      <div className="rv-panel p-5 flex flex-col gap-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
-            PR Summary
-          </span>
-          {ci && (
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ci.badgeClass}`}
-            >
-              {ci.label}
-            </span>
-          )}
-        </div>
-
-        <h4 className="font-display text-lg font-semibold text-ivory leading-snug">
-          {payload?.prTitle || prTitle || "Pull Request Overview"}
-        </h4>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="rv-inset p-2.5">
-            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
-              Author
-            </span>
-            <span className="font-mono text-ivory font-medium truncate block mt-0.5">
-              @{owner}
-            </span>
-          </div>
-          <div className="rv-inset p-2.5">
-            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
-              Files Changed
-            </span>
-            <span className="font-mono text-ivory font-medium block mt-0.5">
-              {totalFilesChanged} {totalFilesChanged === 1 ? "file" : "files"}
-            </span>
-          </div>
-          <div className="rv-inset p-2.5">
-            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
-              Diff Size
-            </span>
-            <span className="font-mono font-medium block mt-0.5">
-              <span className="text-emerald-400">+{totalDiff.add}</span>{" "}
-              <span className="text-rose-400">−{totalDiff.del}</span>
-            </span>
-          </div>
-          <div className="rv-inset p-2.5">
-            <span className="block text-[10px] uppercase tracking-wider text-ash/80 font-semibold">
-              Flagged
-            </span>
-            <span className="font-mono text-amber-300 font-medium block mt-0.5">
-              {issueCount} {issueCount === 1 ? "issue" : "issues"}
-            </span>
-          </div>
-        </div>
-
-        <p className="text-xs text-ash">
-          Select any commit below or press Play to inspect its diff, evaluation swing, and suggested fixes.
-        </p>
-      </div>
-    );
-  }
-
-  const isProblematic =
-    move.label === "Inaccuracy" || move.label === "Mistake" || move.label === "Blunder";
+  const isProblematic = ISSUE_LABELS.has(move.label);
   const diff = getDiffStats(move.codeSnippet);
-  const commitUrl = payload?.repo
-    ? `https://github.com/${payload.repo}/commit/${move.commitSha}`
-    : null;
+  const commitUrl = `https://github.com/${repo}/commit/${move.commitSha}`;
+
+  const status = explainEnabled ? explain.statuses[move.commitSha] : undefined;
+  const ai = status?.state === "done" ? status.result : null;
+  const reason = ai?.reason ?? move.reason;
+  // Live heuristic payloads only carry a placeholder fix; a real one comes
+  // from the AI. Demo data carries its own.
+  const fix = ai ? ai.bestMove : explainEnabled ? undefined : move.bestMove;
+  const left = Math.max(0, MAX_EXPLANATIONS - explain.used);
 
   return (
     <div className="rv-panel p-5 flex flex-col gap-3.5 transition-all">
-      {/* Header with Classification Badge */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <MoveBadge label={move.label} />
-          <span className="rv-inset font-mono text-[11px] text-ash px-1.5 py-0.5 rounded">
-            {move.san}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(move.commitSha).catch(() => {});
-            setCopiedSha(move.commitSha);
-            setTimeout(() => setCopiedSha(null), 1500);
-          }}
-          title="Copy commit SHA"
-          className="font-mono text-[11px] font-medium text-ivory/85 hover:text-ivory bg-white/4 hover:bg-crimson/10 border border-crimson/20 hover:border-crimson/45 px-2 py-0.5 rounded transition cursor-pointer"
+      {/* Grade and board move */}
+      <div className="flex items-center gap-2">
+        <MoveBadge label={move.label} />
+        <span
+          className="rv-inset font-mono text-[11px] text-ash px-1.5 py-0.5 rounded"
+          title="Board move for this commit"
         >
-          {copiedSha === move.commitSha ? "Copied!" : move.commitSha}
-        </button>
+          {moveNotation(move.fen, move.san)}
+        </span>
       </div>
 
       {/* Commit Message */}
-      <div>
-        <p className="text-[15px] font-semibold text-ivory leading-snug">
-          {move.commitMessage}
-        </p>
-      </div>
+      <p className="text-[15px] font-semibold text-ivory leading-snug">{move.commitMessage}</p>
 
-      {/* LLM / Evaluator Reason */}
-      <div className="rv-inset p-3 text-xs text-ivory/80 leading-relaxed">
-        <span className="font-semibold text-ivory block mb-0.5">
-          Why {move.label}
-        </span>
-        {move.reason}
-      </div>
-
-      {/* Suggested Fix ("Best move was...") */}
-      {isProblematic && move.bestMove && (
-        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs flex flex-col gap-1">
-          <span className="text-emerald-300 font-semibold">
-            Best move was…
+      {/* Explanation: the heuristic signals, or the AI's reading */}
+      <div className="rv-inset p-3 text-xs text-ivory/80 leading-relaxed flex flex-col gap-2">
+        <div>
+          <span className="font-semibold text-ivory flex items-center gap-1.5 mb-0.5">
+            Why {move.label}
+            {ai && (
+              <span className="text-[10px] font-medium text-ash/80 uppercase tracking-wider">
+                · AI explanation
+              </span>
+            )}
           </span>
-          <p className="text-ivory/85">{move.bestMove}</p>
+          {reason}
+        </div>
+        {explainEnabled && !ai && (
+          <ExplainAction
+            status={status}
+            left={left}
+            label={isProblematic ? "Explain & suggest a fix" : "Explain with AI"}
+            onRequest={() => void explain.requestExplanation(move.commitSha)}
+          />
+        )}
+      </div>
+
+      {/* Suggested Fix */}
+      {fix && (
+        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs flex flex-col gap-1">
+          <span className="text-emerald-300 font-semibold">Suggested fix</span>
+          <p className="text-ivory/85">{fix}</p>
         </div>
       )}
 
@@ -368,16 +410,14 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
               </span>
             )}
           </div>
-          {commitUrl && (
-            <a
-              href={commitUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-crimson-hover hover:text-ivory hover:underline font-medium transition-colors"
-            >
-              View on GitHub ↗
-            </a>
-          )}
+          <a
+            href={commitUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-crimson-hover hover:text-ivory hover:underline font-medium transition-colors"
+          >
+            View on GitHub ↗
+          </a>
         </div>
 
         <div className="p-3">
@@ -401,6 +441,52 @@ export function BestMoveCard({ move, prTitle, payload }: BestMoveCardProps) {
         filesOmitted={move.filesOmitted}
         linesTruncated={move.linesTruncated}
       />
+    </div>
+  );
+}
+
+function ExplainAction({
+  status,
+  left,
+  label,
+  onRequest,
+}: {
+  status: ExplainBudgetState["statuses"][string] | undefined;
+  left: number;
+  label: string;
+  onRequest: () => void;
+}) {
+  const loading = status?.state === "loading";
+  const error =
+    status?.state === "error"
+      ? status.message
+      : status?.state === "rate_limited"
+      ? "The AI is busy. Try again in a moment; this didn't use an explanation."
+      : null;
+
+  if (left === 0 && !loading) {
+    return (
+      <p className="text-[11px] text-ash/80">
+        No AI explanations left for this PR. The grade above comes from CI, diff size and history.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={onRequest}
+        disabled={loading}
+        aria-busy={loading}
+        className="rv-btn-ghost px-3 py-1.5 text-[11px] font-semibold"
+      >
+        {loading ? "Asking the AI…" : label}
+      </button>
+      <span className="text-[11px] text-ash/80">
+        {left} of {MAX_EXPLANATIONS} left for this PR
+      </span>
+      {error && <p className="basis-full text-[11px] text-rose-400">{error}</p>}
     </div>
   );
 }

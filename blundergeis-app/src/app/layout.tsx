@@ -3,6 +3,7 @@ import { Crimson_Pro, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PumpkinIntro } from "@/components/pumpkin-intro";
 import { PUMPKIN_INTRO_BOOT_SCRIPT } from "@/components/pumpkin-intro-boot";
+import { AnalysisLoadingScreen } from "@/components/analysis-loading-screen";
 
 // globals.css maps --font-sans / --font-mono to these variables.
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -32,6 +33,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}
+        {/* Lives here, not in a page, so it stays up from Review PR until the review page is ready. */}
+        <AnalysisLoadingScreen />
         <PumpkinIntro />
       </body>
     </html>

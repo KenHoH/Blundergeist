@@ -3,11 +3,13 @@ import { MoveBadge } from "./best-move-card";
 import { enterDelay } from "../hooks/use-enter-animations";
 
 /**
- * The landing page's explainer, kept compact, in three parts that each have
+ * The landing page's explainer, in three parts that each have
  * a plain centred title: the key features (three cards), how it works (three
  * connected steps on a faint full-width band), and what the score is based on
  * next to what happens to your data. Mostly dark and neutral; crimson marks
  * only the things that matter (numbers, the risk end of the eval, hover edges).
+ * Type scale, a step down from the hero: section titles 30–40px, card and
+ * step titles 18–20px, body 15–16px (one step smaller in the 3-column tablet range).
  * Styles: globals.css, "Landing sections".
  */
 
@@ -68,7 +70,7 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
       id={id}
       data-enter="up"
       data-enter-on="view"
-      className="text-center font-display text-2xl font-semibold leading-tight text-ivory sm:text-3xl"
+      className="text-center font-display text-[1.875rem] font-semibold leading-tight text-ivory sm:text-4xl lg:text-[2.5rem]"
     >
       {children}
     </h2>
@@ -77,7 +79,7 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="flex h-7 min-w-7 items-center justify-center rounded-md border border-white/15 bg-white/5 px-1.5 font-mono text-xs text-ivory/90 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
+    <kbd className="flex h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 px-1.5 font-mono text-sm text-ivory/90 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
       {children}
     </kbd>
   );
@@ -132,7 +134,7 @@ function SearchIcon() {
 // The eval scale from −10 (risk) to +10 (safe), with one PR's score marked.
 function EvalPreview() {
   return (
-    <div className="w-full font-mono text-[11px] tabular-nums">
+    <div className="w-full font-mono text-xs tabular-nums">
       <div className="relative h-2 rounded-full bg-white/8">
         <div className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-linear-to-r from-crimson/45 to-crimson/5" />
         <div className="absolute inset-y-0 left-1/2 w-[22.5%] bg-ivory/80" />
@@ -169,7 +171,7 @@ function ReplayPreview() {
           <Key>←</Key>
           <Key>→</Key>
         </div>
-        <span className="font-mono text-[11px] text-ash">
+        <span className="font-mono text-xs text-ash">
           move <span className="text-ivory">7</span> of 8
         </span>
       </div>
@@ -192,18 +194,18 @@ function KeyFeatures() {
     <section aria-labelledby="features-heading">
       <SectionHeading id="features-heading">Features</SectionHeading>
 
-      <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
+      <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-10 lg:gap-6">
         {FEATURES.map((f, i) => (
           <li
             key={f.title}
             data-enter="up"
             data-enter-on="view"
             style={enterDelay(i * 90)}
-            className="lp-card flex flex-col p-4 lg:p-5"
+            className="lp-card flex flex-col p-5 lg:p-6"
           >
-            <div className="lp-inset flex h-20 items-center justify-center px-4 lg:px-5">{f.visual}</div>
-            <h3 className="mt-4 text-[15px] font-semibold text-ivory">{f.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ash">{f.body}</p>
+            <div className="lp-inset flex h-24 items-center justify-center px-4 lg:px-6">{f.visual}</div>
+            <h3 className="mt-5 text-lg font-semibold leading-snug text-ivory md:text-base lg:text-lg xl:text-xl">{f.title}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-ash md:text-sm lg:text-[15px] xl:text-base">{f.body}</p>
           </li>
         ))}
       </ul>
@@ -220,29 +222,29 @@ function HowItWorks() {
       <SectionHeading id="how-heading">How it works</SectionHeading>
 
       {/* Vertical timeline on phones, one connected row from md up */}
-      <ol className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-y-8 md:grid-cols-3 md:gap-x-8">
+      <ol className="mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-y-9 md:grid-cols-3 md:gap-x-8 lg:mt-12">
         {STEPS.map((step, i) => (
           <li
             key={step.title}
             data-enter="up"
             data-enter-on="view"
             style={enterDelay(i * 140)}
-            className="group relative pl-12 md:pl-0 md:text-center"
+            className="group relative pl-13 md:pl-0 md:text-center"
           >
             {i < STEPS.length - 1 && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-[-2rem] left-3.5 top-9 w-px bg-crimson/25 md:bottom-auto md:left-[calc(50%+1.5rem)] md:right-[calc(-50%-0.5rem)] md:top-3.5 md:h-px md:w-auto"
+                className="absolute bottom-[-2.25rem] left-[1.125rem] top-11 w-px bg-crimson/25 md:bottom-auto md:left-[calc(50%+1.75rem)] md:right-[calc(-50%-0.25rem)] md:top-[1.125rem] md:h-px md:w-auto"
               />
             )}
-            <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-crimson/50 bg-ink font-mono text-xs text-ivory transition-colors duration-200 group-hover:border-crimson group-hover:bg-crimson/15 md:static md:mx-auto">
+            <span className="absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border border-crimson/50 bg-ink font-mono text-sm text-ivory transition-colors duration-200 group-hover:border-crimson group-hover:bg-crimson/15 md:static md:mx-auto">
               {i + 1}
             </span>
-            <h3 className="flex items-center gap-2 pt-0.5 text-[15px] font-semibold text-ivory md:mt-3 md:justify-center md:pt-0">
-              <span className="text-crimson-hover">{step.icon}</span>
+            <h3 className="flex items-center gap-2 pt-1 text-lg font-semibold leading-snug text-ivory md:mt-4 md:justify-center md:pt-0 md:text-base lg:text-lg xl:text-xl">
+              <span className="text-crimson-hover [&>svg]:h-5 [&>svg]:w-5">{step.icon}</span>
               {step.title}
             </h3>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-ash">{step.body}</p>
+            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-ash md:mx-auto md:text-sm lg:text-[15px] xl:text-base">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -255,13 +257,13 @@ function ScoreAndData() {
     <section aria-labelledby="score-heading">
       <SectionHeading id="score-heading">Scoring &amp; data</SectionHeading>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr] lg:gap-5">
-        <div data-enter="up" data-enter-on="view" className="lp-card flex flex-col p-5 lg:p-6">
+      <div className="mt-8 grid grid-cols-1 gap-4 lg:mt-10 lg:grid-cols-[3fr_2fr] lg:gap-6">
+        <div data-enter="up" data-enter-on="view" className="lp-card flex flex-col p-5 lg:p-7">
           <PanelHeading icon={<GaugeIcon />}>What the score is based on</PanelHeading>
-          <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2.5 text-sm text-ivory/90 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
+          <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-[15px] text-ivory/90 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 lg:text-base">
             {SCORE_INPUTS.map((item) => (
               <li key={item} className="flex gap-2.5">
-                <Icon className="mt-0.5 h-4 w-4 text-emerald-400">
+                <Icon className="mt-1 h-4 w-4 text-emerald-400">
                   <path d="m5 12 5 5 9-10" />
                 </Icon>
                 {item}
@@ -269,19 +271,19 @@ function ScoreAndData() {
             ))}
           </ul>
           {/* Pushes the note to the bottom when the data panel is taller */}
-          <div aria-hidden="true" className="min-h-4 flex-1" />
-          <p className="border-t border-white/8 pt-4 text-sm leading-relaxed text-ash">
+          <div aria-hidden="true" className="min-h-5 flex-1" />
+          <p className="border-t border-white/8 pt-5 text-[15px] leading-relaxed text-ash lg:text-base">
             <span className="font-medium text-ivory">The chess board is only a visual.</span> Positions are picked to
             match the score. They never change it.
           </p>
         </div>
 
-        <div data-enter="up" data-enter-on="view" style={enterDelay(110)} className="lp-card p-5 lg:p-6">
+        <div data-enter="up" data-enter-on="view" style={enterDelay(110)} className="lp-card p-5 lg:p-7">
           <PanelHeading icon={<ShieldIcon />}>Your data</PanelHeading>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm text-ivory/90">
+          <ul className="mt-5 flex flex-col gap-3 text-[15px] text-ivory/90 lg:text-base">
             {DATA_NOTES.map((item) => (
               <li key={item} className="flex gap-3">
-                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ash" aria-hidden="true" />
+                <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-ash" aria-hidden="true" />
                 {item}
               </li>
             ))}
@@ -294,8 +296,8 @@ function ScoreAndData() {
 
 function PanelHeading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-3 text-base font-semibold text-ivory">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/4 text-crimson-hover">
+    <h3 className="flex items-center gap-3 text-lg font-semibold text-ivory lg:text-xl">
+      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/4 text-crimson-hover [&>svg]:h-5 [&>svg]:w-5">
         {icon}
       </span>
       {children}

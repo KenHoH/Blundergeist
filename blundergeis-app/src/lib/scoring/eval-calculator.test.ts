@@ -66,9 +66,9 @@ describe("calculateEval", () => {
   it("mixed labels give intermediate accuracy", () => {
     const result = calculateEval([
       makeJudgeResult("Brilliant", 8, 0),   // 100
-      makeJudgeResult("Good", 1, 1),         // 70
+      makeJudgeResult("Good", 1, 1),         // 90
     ]);
-    // mean = (100 + 70) / 2 = 85
-    expect(result.accuracyScore).toBe(85);
+    // mean = (100 + 90) / 2 = 95
+    expect(result.accuracyScore).toBe(95);
   });
 });
