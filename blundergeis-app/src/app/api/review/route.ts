@@ -9,6 +9,9 @@ import { pgnToMoves } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
 import type { GameReviewPayload, ReviewMove, MoveLabel } from "@/types/review";
 import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/github";
+import { isPublicRepo } from "@/lib/security/public-repo";
+import { clientIp, rateLimit } from "@/lib/security/rate-limit";
+import { toSafeError } from "@/lib/security/github-error";
 
 // ---------------------------------------------------------------------------
 // POST /api/review
@@ -20,7 +23,10 @@ import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/gith
 //   - Full payload cached for 1 hour keyed by owner/repo/pr/headSha
 // ---------------------------------------------------------------------------
 
-const PR_URL_RE = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/;
+// Owner: letters, digits, "-". Repo: letters, digits, "-", "_", ".".
+const PR_URL_RE = /^https?:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9_.-]{1,100})\/pull\/(\d{1,9})(?:[/?#]|$)/;
+
+const RATE_LIMIT_PER_MINUTE = 20; // review requests per IP per minute
 
 const TTL_HEAD_SHA  = 5 * 60;        // 5 min  — short so open PRs pick up new commits
 const TTL_PAYLOAD   = 60 * 60;       // 1 hour — same headSha → same result
@@ -102,13 +108,33 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const [, owner, repo, prStr] = match;
   const prNumber = parseInt(prStr, 10);
+  // GitHub names are case-insensitive. Use lowercase in cache keys so
+  // "Owner/Repo" and "owner/repo" share one cache entry.
+  const keyBase = `${owner.toLowerCase()}:${repo.toLowerCase()}:${prNumber}`;
 
   try {
+    // ── Rate limit per client IP ──────────────────────────────────────────
+    if (!(await rateLimit("review", clientIp(req), RATE_LIMIT_PER_MINUTE, 60))) {
+      return NextResponse.json(
+        { error: "Too many requests: rate limit reached. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
+    // ── Public repos only ─────────────────────────────────────────────────
+    // The server token may be able to read private repos. Never expose them.
+    if (!(await isPublicRepo(owner, repo))) {
+      return NextResponse.json(
+        { error: "Not Found: only public GitHub repositories can be reviewed." },
+        { status: 404 }
+      );
+    }
+
     // ── Gap #3: resolve headSha from short-TTL cache ──────────────────────
     // Costs 1 GitHub call on first hit, then zero until TTL expires.
     // This means a cache hit on the full payload below costs zero GitHub calls.
     const headSha = await cached<string>(
-      `head:${owner}:${repo}:${prNumber}`,
+      `head:${keyBase}`,
       async () => {
         const { data: prMeta } = await octokit.pulls.get({
           owner, repo, pull_number: prNumber,
@@ -118,7 +144,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:v2:${owner}:${repo}:${prNumber}:${headSha}`;
+    const payloadKey = `review:v2:${keyBase}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -285,6 +311,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[api/review] Error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Do not send the raw error to the browser.
+    const safe = toSafeError(err, "Review failed. Please try again later.");
+    return NextResponse.json({ error: safe.error }, { status: safe.status });
   }
 }

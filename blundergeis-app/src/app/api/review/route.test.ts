@@ -6,6 +6,8 @@ const redisSetMock = vi.fn();
 const cachedMock = vi.fn(async (_key: string, fn: () => Promise<unknown>) => fn());
 const pullsGetMock = vi.fn();
 const fetchPRMock = vi.fn();
+const isPublicRepoMock = vi.fn();
+const rateLimitMock = vi.fn();
 
 vi.mock("@/lib/cache", () => ({
   cached: cachedMock,
@@ -26,6 +28,23 @@ vi.mock("@/lib/github/client", () => ({
 vi.mock("@/lib/github/fetch-pr", () => ({
   fetchPR: fetchPRMock,
 }));
+
+vi.mock("@/lib/security/public-repo", () => ({
+  isPublicRepo: isPublicRepoMock,
+}));
+
+vi.mock("@/lib/security/rate-limit", () => ({
+  clientIp: () => "1.2.3.4",
+  rateLimit: rateLimitMock,
+}));
+
+function reviewRequest(url = "https://github.com/acme/app/pull/7") {
+  return new NextRequest("http://localhost/api/review", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+    headers: { "Content-Type": "application/json" },
+  });
+}
 
 function makeMove(index: number, combinedDiff: string) {
   return {
@@ -59,6 +78,8 @@ describe("POST /api/review", () => {
     pullsGetMock.mockResolvedValue({ data: { head: { sha: "head123" } } });
     redisGetMock.mockResolvedValue(null);
     redisSetMock.mockResolvedValue("OK");
+    isPublicRepoMock.mockResolvedValue(true);
+    rateLimitMock.mockResolvedValue(true);
     fetchPRMock.mockResolvedValue({
       owner: "acme",
       repo: "app",
@@ -97,5 +118,58 @@ describe("POST /api/review", () => {
     expect(body.moves[1].codeSnippet).toBe("@@ -10,1 +10,2 @@\n+addedLine");
     expect(body.moves[2].codeSnippet).toBeUndefined();
     expect(redisGetMock).toHaveBeenCalledWith("review:v2:acme:app:7:head123");
+  });
+
+  it("returns 404 and calls no GitHub PR API for a private repo", async () => {
+    isPublicRepoMock.mockResolvedValue(false);
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(404);
+    expect(body.error).toContain("Not Found");
+    expect(pullsGetMock).not.toHaveBeenCalled();
+    expect(fetchPRMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when the rate limit is hit", async () => {
+    rateLimitMock.mockResolvedValue(false);
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(429);
+    expect(body.error).toContain("rate limit");
+    expect(isPublicRepoMock).not.toHaveBeenCalled();
+  });
+
+  it("does not send the raw error message to the browser", async () => {
+    fetchPRMock.mockRejectedValue(new Error("secret internal detail: token abc"));
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(body.error).toBe("Review failed. Please try again later.");
+    expect(JSON.stringify(body)).not.toContain("secret internal detail");
+  });
+
+  it("uses lowercase owner and repo in cache keys", async () => {
+    const { POST } = await import("./route");
+
+    await POST(reviewRequest("https://github.com/Acme/App/pull/7"));
+
+    expect(redisGetMock).toHaveBeenCalledWith("review:v2:acme:app:7:head123");
+  });
+
+  it("rejects owner names with characters GitHub does not allow", async () => {
+    const { POST } = await import("./route");
+
+    const res = await POST(reviewRequest("https://github.com/ac%2Fme/app/pull/7"));
+
+    expect(res.status).toBe(400);
   });
 });
