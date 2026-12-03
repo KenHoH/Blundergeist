@@ -127,9 +127,12 @@ export async function fetchPR(
 
   const rawCommitCount = rawCommits.length;
 
-  // Filter noise: merge commits and empty commits
+  // Filter noise: merge commits (detected by message prefix).
+  // Empty commits are detected below from the full commit detail —
+  // pulls.listCommits does not return `stats` on its items, so the
+  // empty check cannot be done here.
   const meaningfulCommits = rawCommits.filter(
-    (c) => !c.commit.message.startsWith("Merge ") && (c.stats?.total ?? 1) > 0
+    (c) => !c.commit.message.startsWith("Merge ")
   );
 
   // ── 3. Per-commit files + CI ──────────────────────────────────────────────
@@ -146,13 +149,13 @@ export async function fetchPR(
   }> = [];
 
   for (const c of meaningfulCommits) {
-    // Gap #1: cache commit file+diff data by SHA — immutable once committed
+    // Gap #1: cache commit file+diff data by SHA — immutable once committed.
+    // Request the default JSON representation (not v3.diff) so `files` and `stats` are populated.
     const detail = await cached(
-      `commit:${owner}:${repo}:${c.sha}`,
+      `commit:v2:${owner}:${repo}:${c.sha}`,
       async () => {
         const { data } = await octokit.repos.getCommit({
           owner, repo, ref: c.sha,
-          headers: { Accept: "application/vnd.github.v3.diff" },
         });
         return data;
       },
@@ -170,6 +173,16 @@ export async function fetchPR(
       },
       TTL_CI_STATUS
     );
+
+    // Empty commits (zero additions + deletions) are not gradable and must
+    // not count toward totalCommits. stats comes from the full commit
+    // detail, not from the list endpoint. Derive the total from
+    // additions+deletions as a fallback — not every representation of a
+    // commit detail includes `stats.total`.
+    const statsAdditions = detail.stats?.additions ?? 0;
+    const statsDeletions = detail.stats?.deletions ?? 0;
+    const statsTotal = detail.stats?.total ?? (statsAdditions + statsDeletions);
+    if (statsTotal === 0) continue;
 
     const rawFiles = detail.files ?? [];
     let budgetRemaining = DIFF_BUDGET_CHARS;
@@ -312,7 +325,7 @@ export async function fetchPR(
     outcomeSignal,
     moves,
     reviewComments,
-    totalCommits: meaningfulCommits.length,
+    totalCommits: normalizedCommits.length,
     rawCommitCount,
     totalFilesChanged,
     totalAdditions: normalizedCommits.reduce((s, c) => s + c.additions, 0),
