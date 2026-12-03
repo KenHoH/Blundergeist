@@ -117,15 +117,15 @@ export function MoveList({
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col h-[440px] overflow-hidden">
+    <div className="rv-panel flex flex-col h-[440px] overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 flex flex-col gap-2.5 border-b border-zinc-100 dark:border-zinc-800 p-3.5">
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-crimson/15 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
               Commits ({moves.length})
             </span>
-            <span className="text-xs font-mono text-zinc-400">
+            <span className="text-xs font-mono text-ash/80">
               {currentIndex === 0
                 ? "Start"
                 : `Move ${currentIndex} of ${moves.length}`}
@@ -137,7 +137,7 @@ export function MoveList({
               <button
                 type="button"
                 onClick={() => onSelectMove(worstMovePosition)}
-                className="px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-semibold transition cursor-pointer"
+                className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-[11px] font-semibold transition cursor-pointer"
                 title={`Jump to worst move (Move ${worstMovePosition})`}
               >
                 Jump to worst
@@ -148,8 +148,8 @@ export function MoveList({
               onClick={() => setShowLegend((prev) => !prev)}
               className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${
                 showLegend
-                  ? "bg-zinc-700 border-zinc-500 text-zinc-100"
-                  : "bg-zinc-800/80 hover:bg-zinc-800 border-zinc-700 text-zinc-300"
+                  ? "bg-crimson/15 border-crimson/50 text-ivory"
+                  : "bg-white/3 hover:bg-crimson/10 border-crimson/20 hover:border-crimson/45 text-ivory/80 hover:text-ivory"
               }`}
               aria-expanded={showLegend}
             >
@@ -165,8 +165,8 @@ export function MoveList({
             onClick={() => setFilterMode("all")}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
               filterMode === "all"
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+                ? "bg-crimson/15 text-ivory border border-crimson/50"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory"
             }`}
           >
             All ({moves.length})
@@ -176,8 +176,8 @@ export function MoveList({
             onClick={() => setFilterMode("issues")}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
               filterMode === "issues"
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+                ? "bg-amber-500/15 text-amber-300 border border-amber-500/40"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory"
             }`}
           >
             Inaccuracies / Mistakes ({issueCount})
@@ -188,23 +188,23 @@ export function MoveList({
         {explainEnabled && (
           <div className={`flex items-center gap-1.5 text-[11px] font-medium rounded-md px-2.5 py-1.5 border ${
             budget.exhausted
-              ? "bg-zinc-800/80 border-zinc-700 text-zinc-400"
-              : "bg-zinc-900/60 border-zinc-800 text-zinc-400"
+              ? "bg-black/40 border-crimson/10 text-ash"
+              : "bg-black/30 border-crimson/12 text-ash"
           }`}>
             <span
               aria-label={`${budget.used} of ${MAX_EXPLANATIONS} LLM explanations used`}
               title="Click 'Why' on any commit to request an AI explanation. Limit: 3 per PR review."
             >
               🔍 Explanations:{" "}
-              <span className={budget.exhausted ? "text-zinc-500" : "text-emerald-400 font-bold"}>
+              <span className={budget.exhausted ? "text-ash/70" : "text-crimson-hover font-bold"}>
                 {budget.used}/{MAX_EXPLANATIONS}
               </span>
             </span>
             {budget.exhausted && (
-              <span className="text-zinc-500">— limit reached</span>
+              <span className="text-ash/70">— limit reached</span>
             )}
             {!budget.exhausted && (
-              <span className="text-zinc-600">
+              <span className="text-ash/60">
                 · {MAX_EXPLANATIONS - budget.used} remaining
               </span>
             )}
@@ -213,13 +213,13 @@ export function MoveList({
 
         {/* Collapsible Badge Legend */}
         {showLegend && (
-          <div className="rounded-lg bg-zinc-950/90 border border-zinc-800 p-2.5 grid grid-cols-1 gap-1.5 text-xs">
+          <div className="rv-inset p-2.5 grid grid-cols-1 gap-1.5 text-xs">
             {MOVE_LABEL_LEGEND.map((item) => (
               <div key={item.label} className="flex items-center gap-2">
                 <div className="shrink-0">
                   <MoveBadge label={item.label} />
                 </div>
-                <span className="text-zinc-400 text-[11px] leading-snug">
+                <span className="text-ash text-[11px] leading-snug">
                   {item.description}
                 </span>
               </div>
@@ -231,7 +231,7 @@ export function MoveList({
       {/* Scrubbable Moves List */}
       <div
         ref={listContainerRef}
-        className="relative flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"
+        className="rv-scroll relative flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"
       >
         {/* Starting Position Row (shown in All mode) */}
         {filterMode === "all" && (
@@ -239,8 +239,8 @@ export function MoveList({
             ref={currentIndex === 0 ? activeItemRef : null}
             className={`rounded-lg border transition ${
               currentIndex === 0
-                ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
-                : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+                ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
             }`}
           >
             <button
@@ -251,20 +251,20 @@ export function MoveList({
               <span
                 className={
                   currentIndex === 0
-                    ? "font-bold text-zinc-50"
-                    : "text-zinc-300 font-medium"
+                    ? "font-bold text-ivory"
+                    : "text-ivory/80 font-medium"
                 }
               >
                 PR Overview (Initial State)
               </span>
-              <span className="font-mono text-xs text-zinc-400">start</span>
+              <span className="font-mono text-xs text-ash">start</span>
             </button>
           </div>
         )}
 
         {/* Moves */}
         {filteredMoves.length === 0 ? (
-          <div className="py-8 text-center text-xs text-zinc-500">
+          <div className="py-8 text-center text-xs text-ash/80">
             No inaccuracies, mistakes, or blunders in this PR.
           </div>
         ) : (
@@ -328,8 +328,8 @@ export function MoveList({
                 ref={isSelected ? activeItemRef : null}
                 className={`rounded-lg border transition ${
                   isSelected
-                    ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
-                    : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+                    ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                    : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 px-3.5 py-3">
@@ -344,8 +344,8 @@ export function MoveList({
                       <span
                         className={`font-mono text-xs shrink-0 pt-0.5 ${
                           isSelected
-                            ? "text-emerald-400 font-bold"
-                            : "text-zinc-500"
+                            ? "text-crimson-hover font-bold"
+                            : "text-ash/70"
                         }`}
                       >
                         {movePosition}.
@@ -353,8 +353,8 @@ export function MoveList({
                       <span
                         className={`text-xs leading-snug line-clamp-2 ${
                           isSelected
-                            ? "font-bold text-zinc-50"
-                            : "font-medium text-zinc-200"
+                            ? "font-bold text-ivory"
+                            : "font-medium text-ivory/85"
                         }`}
                       >
                         {m.commitMessage}
@@ -362,8 +362,8 @@ export function MoveList({
                     </div>
 
                     {/* Secondary Metadata: SHA, Author, Diff Size, Chess SAN */}
-                    <div className="flex items-center flex-wrap gap-2 pl-5 text-[11px] text-zinc-400">
-                      <span className="font-mono text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded">
+                    <div className="flex items-center flex-wrap gap-2 pl-5 text-[11px] text-ash">
+                      <span className="font-mono text-ivory/80 bg-white/5 px-1.5 py-0.5 rounded">
                         {m.commitSha}
                       </span>
                       <span>{authorHandle}</span>
@@ -378,7 +378,7 @@ export function MoveList({
                         </span>
                       )}
                       <span
-                        className="font-mono text-[10px] text-zinc-500 bg-zinc-950/90 border border-zinc-800 px-1.5 py-0.5 rounded"
+                        className="font-mono text-[10px] text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
                         title={`Board move: ${m.san}`}
                       >
                         {m.san}
@@ -403,10 +403,10 @@ export function MoveList({
                       }
                       className={`text-[11px] font-medium px-1.5 py-0.5 rounded transition ${
                         whyDisabled
-                          ? "text-zinc-600 cursor-not-allowed opacity-60"
+                          ? "text-ash/50 cursor-not-allowed opacity-60"
                           : isLoading
                           ? "text-amber-400 cursor-wait animate-pulse"
-                          : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+                          : "text-ash hover:text-ivory hover:bg-crimson/15 cursor-pointer"
                       }`}
                     >
                       {whyLabel}
@@ -416,13 +416,13 @@ export function MoveList({
 
                 {/* Expandable Classification Reason & Best Move */}
                 {isExpanded && (
-                  <div className="mx-3.5 mb-3 rounded-lg bg-zinc-950/80 border border-zinc-800 p-2.5 text-xs flex flex-col gap-1.5">
+                  <div className="rv-inset mx-3.5 mb-3 p-2.5 text-xs flex flex-col gap-1.5">
                     {explainError ? (
                       <p className="text-rose-400 leading-relaxed">{explainError}</p>
                     ) : (
                       <>
-                        <p className="text-zinc-300 leading-relaxed">
-                          <span className="font-semibold text-zinc-100">
+                        <p className="text-ivory/80 leading-relaxed">
+                          <span className="font-semibold text-ivory">
                             Why {m.label}:{" "}
                           </span>
                           {displayReason}
@@ -433,12 +433,12 @@ export function MoveList({
                             {displayBestMove}
                           </p>
                         ) : (
-                          <p className="text-zinc-500 text-[11px]">
+                          <p className="text-ash/80 text-[11px]">
                             Optimal move played — no alternative change suggested.
                           </p>
                         )}
                         {hasExplain && (
-                          <p className="text-zinc-600 text-[10px] mt-0.5">AI explanation</p>
+                          <p className="text-ash/60 text-[10px] mt-0.5">AI explanation</p>
                         )}
                       </>
                     )}

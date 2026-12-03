@@ -146,9 +146,9 @@ export function ChessBoard({
     return (
       <div
         style={{ width: boardWidth, height: boardWidth }}
-        className="flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg animate-pulse"
+        className="flex items-center justify-center bg-crimson/7 rounded-lg animate-pulse"
       >
-        <span className="text-sm text-zinc-400">Loading board...</span>
+        <span className="text-sm text-ash">Loading board…</span>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export function ChessBoard({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg shadow-md border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-hidden rounded-lg border border-crimson/25 shadow-[0_0_30px_-10px_rgba(201,22,36,0.45)]">
       <Chessboard
         id="blundergeist-board"
         position={position}
