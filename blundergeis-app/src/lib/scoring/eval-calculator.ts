@@ -35,16 +35,18 @@ export interface EvalResult {
 // ---------------------------------------------------------------------------
 // Label → accuracy contribution
 // Maps each label to a 0–100 point value used to compute the accuracy score.
-// Weights mirror Lichess accuracy tables: bad moves carry a steep penalty,
-// good moves cluster near the top.
+// "Good" means nothing was flagged, so it must land in the high band: the
+// heuristics alone never grade above Good (their score tops out at +2), and
+// at 70 points every small clean PR read as average. Each step below Good
+// costs more, so one bad commit pulls a PR out of the high band.
 // ---------------------------------------------------------------------------
 
 const LABEL_ACCURACY: Record<MoveLabel, number> = {
   Brilliant: 100,
-  Best:       85,
-  Good:       70,
-  Inaccuracy: 45,
-  Mistake:    20,
+  Best:       95,
+  Good:       90,
+  Inaccuracy: 60,
+  Mistake:    30,
   Blunder:     0,
 };
 

@@ -1,14 +1,26 @@
 "use client";
 
-import React, { useState, useEffect, type ReactNode } from "react";
+import React, { useState, useEffect, useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import { GameReviewPayload } from "@/types/review";
 import sampleReviewData from "@/mocks/sample-review.json";
 import { useReviewPlayer } from "@/hooks/use-review-player";
 import { ChessBoardPanel } from "@/components/chess-board-panel";
+import { GHOST_PIECE_SRCS } from "@/components/chess-board";
+import {
+  cancelAnalysis,
+  completeAnalysis,
+  failAnalysis,
+  markAnalysisStage,
+  preloadImages,
+  startAnalysisStage,
+} from "@/lib/analysis-loading";
 import { BestMoveCard } from "@/components/best-move-card";
 import { MoveList } from "@/components/move-list";
 import { SummaryModal } from "@/components/summary-modal";
+import { useBoardSize } from "@/hooks/use-board-size";
+import { useExplainBudget } from "@/hooks/use-explain-budget";
+import { TONE_TEXT, scoreExplanation, scoreTone } from "@/lib/review-verdict";
 
 // Same palette and surfaces as the landing page (globals.css, "Review page").
 const PAGE = "relative isolate min-h-screen bg-ink text-ivory selection:bg-crimson/40 selection:text-ivory";
@@ -17,6 +29,9 @@ const SKELETON = "bg-crimson/7 animate-pulse";
 // Header: wordmark, then the PR details (on their own line on phones).
 const HEADER_LEFT = "flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2";
 const HEADER_INFO = "min-w-0 basis-full sm:basis-auto sm:flex-1";
+// Board panel at its natural width, commits filling the rest; both columns
+// line up with the header's edges.
+const GRID = "grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] gap-6 lg:gap-8 pt-6 flex-1 items-start";
 
 interface ReviewClientViewProps {
   owner: string;
@@ -35,16 +50,22 @@ export default function ReviewClientView({
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
-  const handleRetry = () => {
+  const handleRetry = useCallback(() => {
     setPayload(null);
     setError(null);
     setIsBannerDismissed(false);
     setRetryCount((c) => c + 1);
-  };
+  }, []);
 
-  // Fetch real review from API, fall back to mock on error
+  // Fetch real review from API, fall back to mock on error. Each step is
+  // reported to the full-screen loading transition (src/lib/analysis-loading.ts),
+  // which stays up until ReviewDashboard has painted the board.
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    startAnalysisStage("analysis");
+    // Fetch the board's pieces while the API works; the dashboard waits on them.
+    void preloadImages(GHOST_PIECE_SRCS);
 
     async function loadReview() {
       try {
@@ -53,6 +74,7 @@ export default function ReviewClientView({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: prUrl }),
+          signal: controller.signal,
         });
 
         if (!res.ok) {
@@ -63,6 +85,7 @@ export default function ReviewClientView({
         const data: GameReviewPayload = await res.json();
         if (!cancelled) {
           if (data.moves?.length > 0) {
+            markAnalysisStage("position");
             setPayload(data);
           } else {
             throw new Error("No commits returned for this PR");
@@ -77,6 +100,13 @@ export default function ReviewClientView({
           console.warn("[review] GitHub rate limit hit:", message);
           setError("RATE_LIMIT");
           setPayload(null);
+          failAnalysis(
+            {
+              title: "GitHub rate limit reached",
+              message: "GitHub's hourly request limit is used up. Add a GITHUB_TOKEN to .env to raise it, or try again later.",
+            },
+            handleRetry
+          );
           return;
         }
 
@@ -85,19 +115,32 @@ export default function ReviewClientView({
           console.warn("[review] PR not found:", message);
           setError("NOT_FOUND");
           setPayload(null);
+          failAnalysis(
+            {
+              title: "Pull request not found",
+              message: `Couldn't find ${owner}/${repo}#${prNumber}. Check the URL and make sure the repository is public.`,
+            },
+            handleRetry
+          );
           return;
         }
 
         // Other errors: fall back to mock with clear warning
         console.warn("[review] API failed, falling back to mock:", err);
+        markAnalysisStage("position");
         setError(message);
         setPayload({ ...(sampleReviewData as GameReviewPayload), repo: `${owner}/${repo}`, prNumber });
       }
     }
 
     loadReview();
-    return () => { cancelled = true; };
-  }, [owner, repo, prNumber, retryCount]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      // Leaving the page (or starting over): don't leave the screen up.
+      cancelAnalysis();
+    };
+  }, [owner, repo, prNumber, retryCount, handleRetry]);
 
   // Rate limit error screen
   if (error === "RATE_LIMIT") {
@@ -245,10 +288,10 @@ function ReviewDashboardSkeleton({
       </header>
 
       {/* Main Dashboard Skeleton */}
-      <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 flex-1 items-start`}>
+      <div className={`${CONTAINER} ${GRID}`}>
         {/* Left: Board + Eval Bar + Controls + Sparkline */}
-        <div className="lg:col-span-7 flex justify-center">
-          <div className="rv-panel w-fit mx-auto p-4 shadow-xl flex flex-col items-center gap-3">
+        <div className="flex justify-center lg:block">
+          <div className="rv-panel w-fit p-4 shadow-xl flex flex-col items-center gap-3">
             <div className="w-full flex justify-end">
               <div className={`h-7 w-28 rounded-lg ${SKELETON}`} />
             </div>
@@ -280,7 +323,7 @@ function ReviewDashboardSkeleton({
         </div>
 
         {/* Right: BestMoveCard + Commit List Skeletons */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="min-w-0 flex flex-col gap-4">
           {/* BestMoveCard Skeleton */}
           <div className="rv-panel p-5 flex flex-col gap-3.5">
             <div className="flex items-center justify-between">
@@ -356,7 +399,7 @@ function ReviewDashboard({
   onDismissBanner: () => void;
   onRetry: () => void;
 }) {
-  const [copiedSha, setCopiedSha] = useState(false);
+  const boardSize = useBoardSize();
   const {
     currentIndex,
     currentMove,
@@ -370,15 +413,45 @@ function ReviewDashboard({
     firstMove,
     lastMove,
     togglePlay,
-  } = useReviewPlayer(payload.moves);
+    replay,
+  } = useReviewPlayer(payload.moves, undefined, payload.startFen);
+
+  // One explanation budget for the page: the selected commit's card asks for
+  // explanations, the commit list shows what's left and what's been answered.
+  const [owner, repoName] = payload.repo.split("/");
+  const explainEnabled = !error && Boolean(owner && repoName && payload.prNumber && payload.headSha);
+  const explain = useExplainBudget({
+    owner: owner ?? "",
+    repo: repoName ?? "",
+    prNumber: payload.prNumber,
+    headSha: payload.headSha,
+  });
+  const scoreClass = TONE_TEXT[scoreTone(payload.accuracyScore)];
+
+  // The dashboard is in the DOM: once the board's pieces are decoded and the
+  // fonts are in, let one frame paint, then fade the loading screen away.
+  useEffect(() => {
+    let cancelled = false;
+    let frame = 0;
+    void (async () => {
+      await preloadImages(GHOST_PIECE_SRCS);
+      if (cancelled) return;
+      markAnalysisStage("final");
+      await document.fonts?.ready;
+      if (cancelled) return;
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (!cancelled) completeAnalysis();
+        });
+      });
+    })();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const prUrl = `https://github.com/${payload.repo}/pull/${payload.prNumber}`;
-
-  const handleCopySha = () => {
-    navigator.clipboard?.writeText(payload.headSha).catch(() => {});
-    setCopiedSha(true);
-    setTimeout(() => setCopiedSha(false), 1500);
-  };
 
   return (
     <main className={`${PAGE} flex flex-col p-4 sm:p-6 lg:p-8`}>
@@ -403,14 +476,6 @@ function ReviewDashboard({
                 </span>
                 <span aria-hidden="true">↗</span>
               </a>
-              <button
-                type="button"
-                onClick={handleCopySha}
-                title="Copy head SHA"
-                className="max-w-full truncate font-mono text-[11px] bg-white/4 hover:bg-crimson/10 text-ivory/85 hover:text-ivory border border-crimson/20 hover:border-crimson/45 px-2.5 py-0.5 rounded-full font-medium transition cursor-pointer"
-              >
-                {copiedSha ? "Copied!" : payload.headSha}
-              </button>
               {error && isBannerDismissed && (
                 <span
                   className="text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full"
@@ -428,13 +493,12 @@ function ReviewDashboard({
 
         {/* Accuracy & Report Action */}
         <div className="flex items-center gap-4 shrink-0">
-          <div className="hidden sm:flex flex-col items-end">
+          <div className="hidden sm:flex flex-col items-end" title={scoreExplanation(payload.moves)}>
             <span className="text-[10px] uppercase tracking-[0.18em] font-semibold text-ash">
               PR Accuracy
             </span>
-            <span className="font-display text-2xl font-bold leading-none text-ivory">
-              {payload.accuracyScore}
-              <span className="text-crimson">%</span>
+            <span className={`font-display text-2xl font-bold leading-none ${scoreClass}`}>
+              {payload.accuracyScore}%
             </span>
           </div>
           <button
@@ -473,15 +537,16 @@ function ReviewDashboard({
       )}
 
       {/* Main Review Dashboard (Grid: Board on Left, Review on Right) */}
-      <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 flex-1 items-start`}>
-        {/* Left: Board & Eval Bar (7 Cols) */}
-        <div className="lg:col-span-7 flex justify-center">
-          <div className="rv-panel w-fit mx-auto p-4 shadow-[0_20px_60px_-30px_rgba(201,22,36,0.35)] flex flex-col items-center">
+      <div className={`${CONTAINER} ${GRID}`}>
+        {/* Left: board, eval bar, controls and advantage graph; stays in
+            view while a long commit list scrolls. */}
+        <div className="flex justify-center lg:block lg:sticky lg:top-6">
+          <div className="rv-panel w-fit p-4 shadow-[0_20px_60px_-30px_rgba(201,22,36,0.35)] flex flex-col items-center">
             <ChessBoardPanel
               fen={currentFen}
               evalScore={currentEval}
               lastMove={lastBoardMove}
-              boardWidth={460}
+              boardWidth={boardSize}
               theme="ghost"
               moves={payload.moves}
               currentIndex={currentIndex}
@@ -497,13 +562,14 @@ function ReviewDashboard({
           </div>
         </div>
 
-        {/* Right: Commit Review Analysis & Move List (5 Cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          {/* Active Commit Explanation & Diff Card */}
+        {/* Right: Commit Review Analysis & Move List */}
+        <div className="min-w-0 flex flex-col gap-4">
+          {/* Selected commit (explanation, fix, diff) or the PR summary */}
           <BestMoveCard
             move={currentMove}
-            prTitle={payload.prTitle}
             payload={payload}
+            explain={explain}
+            explainEnabled={explainEnabled}
           />
 
           {/* Scrubbable Commit List */}
@@ -511,9 +577,8 @@ function ReviewDashboard({
             moves={payload.moves}
             currentIndex={currentIndex}
             repo={payload.repo}
-            owner={payload.repo.split("/")[0]}
-            prNumber={payload.prNumber}
-            headSha={payload.headSha}
+            explain={explain}
+            explainEnabled={explainEnabled}
             onSelectMove={goToMove}
           />
         </div>
@@ -524,9 +589,7 @@ function ReviewDashboard({
         payload={payload}
         isOpen={isSummaryOpen}
         onClose={() => setIsSummaryOpen(false)}
-        onReplay={() => {
-          firstMove();
-        }}
+        onReplay={replay}
       />
     </main>
   );

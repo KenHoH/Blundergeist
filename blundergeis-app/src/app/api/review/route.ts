@@ -5,7 +5,7 @@ import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
 import { matchGame, hasGameFor, maxPliesForOutcome } from "@/lib/chess/match-game";
-import { pgnToMoves } from "@/lib/chess/pgn-to-moves";
+import { pgnToSequence } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
 import type { GameReviewPayload, ReviewMove, MoveLabel } from "@/types/review";
 import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/github";
@@ -53,6 +53,45 @@ function moveToCommitInput(move: NormalizedMove) {
     diffLineCount: totalAdditions + totalDeletions,
     scopeCreep,
   };
+}
+
+/**
+ * The commit's author as people know them on GitHub: "@login" when the commit
+ * is linked to an account, else the git author name. Bundled commits by
+ * several people list each once.
+ */
+function moveAuthor(move: NormalizedMove): string | null {
+  const names = move.commits
+    .map((c) => (c.authorLogin ? `@${c.authorLogin}` : c.authorName?.trim() || null))
+    .filter((n): n is string => Boolean(n));
+  const unique = [...new Set(names)];
+  return unique.length > 0 ? unique.join(", ") : null;
+}
+
+/**
+ * Plain statement of the signals the heuristic grade is based on, so the
+ * grade is explained before anyone asks the LLM.
+ */
+function describeSignals(move: NormalizedMove, input: ReturnType<typeof moveToCommitInput>): string {
+  const statuses = move.commits.map((c) => c.ciStatus);
+  const ci = statuses.includes("failure")
+    ? "CI failed."
+    : statuses.every((st) => st === "success")
+    ? "CI passed."
+    : statuses.includes("pending")
+    ? "CI still running."
+    : "No CI result reported.";
+  const lines = input.diffLineCount;
+  const size =
+    lines > 500
+      ? `Very large change (${lines} lines), hard to review.`
+      : lines > 200
+      ? `Large change (${lines} lines).`
+      : `Small change (${lines} ${lines === 1 ? "line" : "lines"}).`;
+  const parts = [ci, size];
+  if (input.wasReverted) parts.push("Reverted or fixed by a later commit in this PR.");
+  if (input.scopeCreep) parts.push("Touches many unrelated files.");
+  return parts.join(" ");
 }
 
 // ---------------------------------------------------------------------------
@@ -144,7 +183,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:v2:${keyBase}:${headSha}`;
+    const payloadKey = `review:v5:${owner}:${repo}:${prNumber}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -236,7 +275,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const judgeResult: LLMJudgeResult = {
         label:     heuristicCtx.heuristicLabel,
         evalScore: heuristicCtx.heuristicScore,
-        reason:    "Heuristic score only — select 'Why' on this commit to request an LLM explanation.",
+        reason:    describeSignals(move, commitInput),
         bestMove:  needsBestMove
           ? "Request an explanation to get a suggested fix."
           : undefined,
@@ -264,7 +303,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
     const pgn        = matchGame(pr.moves.length, outcome, prNumber);
-    const chessMoves = pgnToMoves(pgn, labels);
+    const { startFen, moves: chessMoves } = pgnToSequence(pgn, labels);
 
     // ── Merge → ReviewMove[] ──────────────────────────────────────────────
     const reviewMoves: ReviewMove[] = pr.moves.map((move, i) => {
@@ -275,6 +314,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         index:         move.index,
         commitSha:     move.commits[0].sha,
         commitMessage: move.commits.map((c) => c.message).join("; "),
+        author:        moveAuthor(move),
         // Truth Layer
         label:       judge.label,
         evalScore:   judge.evalScore,
@@ -299,6 +339,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       repo:          `${owner}/${repo}`,
       prNumber,
       headSha:       pr.headSha,
+      startFen,
+      ciSignal:      pr.outcomeSignal,
+      prState:       pr.prState,
       outcome,
       accuracyScore: evalResult.accuracyScore,
       moves:         reviewMoves,

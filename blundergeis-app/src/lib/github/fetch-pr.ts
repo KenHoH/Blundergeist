@@ -140,6 +140,7 @@ export async function fetchPR(
     sha: string;
     message: string;
     authorLogin: string | null;
+    authorName: string | null;
     authoredAt: string;
     ciStatus: CommitCiStatus;
     files: NormalizedFile[];
@@ -240,8 +241,11 @@ export async function fetchPR(
       sha: c.sha,
       message: c.commit.message.split("\n")[0], // first line only
       authorLogin: c.author?.login ?? null,
+      authorName: c.commit.author?.name ?? null,
       authoredAt: c.commit.author?.date ?? new Date().toISOString(),
-      ciStatus: mapCiStatus(status.state),
+      // GitHub reports "pending" for a commit with no statuses at all; that
+      // means no CI ran, not that it's still running.
+      ciStatus: status.total_count === 0 ? "unknown" : mapCiStatus(status.state),
       files: normalizedFiles,
       additions: detail.stats?.additions ?? 0,
       deletions: detail.stats?.deletions ?? 0,
@@ -259,6 +263,7 @@ export async function fetchPR(
     sha: c.sha,
     message: c.message,
     authorLogin: c.authorLogin,
+    authorName: c.authorName,
     authoredAt: c.authoredAt,
     ciStatus: c.ciStatus,
     files: c.files,

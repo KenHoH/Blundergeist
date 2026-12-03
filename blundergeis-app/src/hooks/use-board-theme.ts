@@ -10,6 +10,14 @@ export interface BoardColors {
 }
 
 export const BOARD_THEMES: Record<string, BoardColors> = {
+  // Default. Neutral, so red stays reserved for risk and Blunders, and the
+  // last-move highlight is gold rather than another red.
+  stone: {
+    name: "Crypt Stone",
+    light: "#d4cec3",
+    dark: "#77726a",
+    highlight: "#f2c14e",
+  },
   blood: {
     name: "Blood Moon",
     light: "#d9c2b0",
@@ -45,8 +53,8 @@ export const BOARD_THEMES: Record<string, BoardColors> = {
 const STORAGE_KEY = "blundergeist_board_colors";
 
 const defaultThemeState = {
-  preset: "blood",
-  colors: BOARD_THEMES.blood,
+  preset: "stone",
+  colors: BOARD_THEMES.stone,
 };
 
 let listeners: Array<() => void> = [];

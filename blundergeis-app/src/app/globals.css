@@ -715,3 +715,238 @@ html[data-intro="playing"] [data-enter] {
   from { opacity: 1; visibility: visible; }
   to { opacity: 0; visibility: hidden; }
 }
+
+/* ── Vampire spinner ────────────────────────────────────────────────────── */
+/* src/components/vampire-spinner.tsx: a dark crimson track (#57202f) and a
+   blood-red arc (#e34b65) turning clockwise, over a halo whose glow pulses
+   slowly. The page-wide reduced-motion rule above would freeze the arc, which
+   would no longer read as loading, so under reduced motion it keeps turning,
+   at half speed, and only the halo's pulse stops. */
+.vampire-spinner {
+  --vs-size: clamp(64px, 18vw, 76px);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--vs-size);
+  height: var(--vs-size);
+}
+.vampire-spinner__halo {
+  position: absolute;
+  inset: -22%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(227, 75, 101, 0.3) 0%, rgba(227, 75, 101, 0.12) 42%, transparent 68%);
+  animation: vs-pulse 2.4s ease-in-out infinite;
+}
+.vampire-spinner__ring {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px rgba(227, 75, 101, 0.35));
+  animation: vs-spin 1.35s linear infinite;
+}
+.vampire-spinner__track,
+.vampire-spinner__arc {
+  fill: none;
+  stroke-width: 5;
+}
+.vampire-spinner__track {
+  stroke: #57202f;
+}
+.vampire-spinner__arc {
+  stroke: #e34b65;
+  stroke-linecap: round;
+  stroke-dasharray: 27 73;
+  filter: drop-shadow(0 0 3px rgba(227, 75, 101, 0.9));
+}
+@keyframes vs-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes vs-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vampire-spinner .vampire-spinner__ring {
+    animation-duration: 2.7s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .vampire-spinner .vampire-spinner__halo {
+    animation: none !important;
+    opacity: 0.75;
+  }
+}
+
+/* ── Analysis loading screen ────────────────────────────────────────────── */
+/* src/components/analysis-loading-screen.tsx, between Review PR and the chess
+   analysis page. The pixel-art castle covers the viewport (cropped rather
+   than stretched) under a ~30% veil, with a slightly
+   darker pool in the middle for the text. It fades in quickly; when the page
+   is ready the text goes first, then the castle fades away over the page.
+   Below the pumpkin intro, which only plays on a first visit. */
+.al-screen {
+  position: fixed;
+  inset: 0;
+  /* Never wider than the visible screen: a page wider than a phone (the
+     review page's fixed-size board) widens the layout viewport, which would
+     push the centre off-screen and shift it mid-load. 100% keeps it clear of
+     a desktop scrollbar. */
+  right: auto;
+  width: min(100%, 100vw);
+  z-index: 2147482000; /* just below the pumpkin intro */
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  outline: none;
+  overscroll-behavior: contain;
+  touch-action: none;
+  animation: al-in 380ms ease-out both;
+}
+.al-screen[data-phase="leaving"] {
+  pointer-events: none;
+  animation: al-out 650ms ease-in-out 160ms both;
+}
+/* Out of the grid flow: as a grid item it took a row of its own and pushed
+   the centred text ~20% down the screen. Its size container lets the frame
+   be sized against the screen itself (cqw/cqh). */
+.al-castle-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.al-castle-frame[data-ready] {
+  opacity: 1;
+}
+/* The scene, heavily blurred and dimmed, filling whatever the frame leaves:
+   soft, scene-coloured sides instead of hard black bars. A still image, so it
+   is painted once. Scaled up so the blur has no light edge. */
+.al-castle-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.45) saturate(1.15);
+  transform: scale(1.12); /* hides the blur's faded rim */
+  user-select: none;
+}
+/* The whole frame, fitted to the screen (bars at the sides on wide screens,
+   a little above and below on squarer ones). On phones that would leave a
+   thin strip, so it never gets shorter than 55% of the screen: there only the
+   trees and clouds at the far sides are trimmed; moon and castle stay whole.
+   Same formula as CASTLE_SOURCES.sizes. */
+.al-castle-picture {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: max(min(100cqw, 177.8cqh), 97.8cqh);
+  aspect-ratio: 1920 / 1080;
+  translate: -50% -50%;
+  /* Fade the edges into the blurred fill so there is no visible seam. */
+  --al-edge-x: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  --al-edge-y: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-image: var(--al-edge-x), var(--al-edge-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--al-edge-x), var(--al-edge-y);
+  mask-composite: intersect;
+}
+/* 1x and a nearest-neighbour 2x (see CASTLE_SOURCES): mostly shrunk
+   slightly, so plain smoothing keeps the pixel blocks crisp. */
+.al-castle {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  user-select: none;
+}
+.al-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 38% 30% at 50% 50%, rgba(5, 3, 3, 0.4), transparent 75%),
+    rgba(5, 3, 3, 0.3);
+}
+.al-content {
+  position: relative;
+  display: flex;
+  width: min(36rem, 100% - 2.5rem);
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: opacity 260ms ease;
+}
+.al-screen[data-phase="leaving"] .al-content {
+  opacity: 0;
+}
+.al-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 4.6vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #f3dfe2;
+  text-shadow:
+    0 0 18px rgba(227, 75, 101, 0.45),
+    0 0 3px rgba(227, 75, 101, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.al-spinner {
+  margin-top: clamp(1.5rem, 4.5vh, 2.25rem);
+}
+/* One line, always reserved, so a new step never moves anything. */
+.al-status {
+  margin-top: clamp(1.1rem, 3.2vh, 1.6rem);
+  min-height: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  letter-spacing: 0.02em;
+  color: rgba(236, 205, 211, 0.86);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.al-status-text {
+  display: inline-block;
+  animation: al-status-in 320ms ease-out both;
+}
+.al-error-message {
+  margin-top: 0.9rem;
+  max-width: 28rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: rgba(236, 205, 211, 0.86);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  text-wrap: pretty;
+}
+.al-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+@keyframes al-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes al-out {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes al-status-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media print {
+  .al-screen {
+    display: none;
+  }
+}
