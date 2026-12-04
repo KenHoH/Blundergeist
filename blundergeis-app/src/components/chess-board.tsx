@@ -120,6 +120,8 @@ export interface ChessBoardProps {
   theme?: PieceTheme;
   animationDuration?: number;
   lastMove?: { from: string; to: string } | null;
+  /** Black's reply squares: painted weaker, and before the commit's lastMove. */
+  replyMove?: { from: string; to: string } | null;
   getPossibleMoves?: (square: string) => string[];
   darkSquareColor?: string;
   lightSquareColor?: string;
@@ -133,6 +135,7 @@ export function ChessBoard({
   theme = "ghost",
   animationDuration = 350,
   lastMove,
+  replyMove,
   getPossibleMoves,
   darkSquareColor,
   lightSquareColor,
@@ -195,8 +198,29 @@ export function ChessBoard({
     setPossibleMoves([]);
   };
 
-  // Build highlights for selected square, destination dots, and last move
+  // Build highlights for selected square, destination dots, and last move.
+  // The reply is painted first (weaker), so the commit's lastMove squares win
+  // on overlap.
   const customSquareStyles: Record<string, React.CSSProperties> = {};
+
+  if (replyMove) {
+    const fromOverlay = highlightColor
+      ? `color-mix(in srgb, ${highlightColor} 18%, transparent)`
+      : "rgba(250, 204, 21, 0.18)";
+    const toOverlay = highlightColor
+      ? `color-mix(in srgb, ${highlightColor} 26%, transparent)`
+      : "rgba(250, 204, 21, 0.26)";
+    const ringColor = highlightColor || "#facc15";
+
+    customSquareStyles[replyMove.from] = {
+      backgroundImage: `linear-gradient(${fromOverlay}, ${fromOverlay})`,
+      boxShadow: `inset 0 0 0 1px ${ringColor}`,
+    };
+    customSquareStyles[replyMove.to] = {
+      backgroundImage: `linear-gradient(${toOverlay}, ${toOverlay})`,
+      boxShadow: `inset 0 0 0 1px ${ringColor}`,
+    };
+  }
 
   if (lastMove) {
     const fromOverlay = highlightColor

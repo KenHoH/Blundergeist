@@ -427,6 +427,7 @@ function ReviewDashboard({
     currentFen,
     currentEval,
     lastBoardMove,
+    replyBoardMove,
     isPlaying,
     goToMove,
     nextMove,
@@ -567,6 +568,7 @@ function ReviewDashboard({
               fen={currentFen}
               evalScore={currentEval}
               lastMove={lastBoardMove}
+              replyMove={replyBoardMove}
               boardWidth={boardSize}
               theme="ghost"
               moves={payload.moves}
