@@ -48,7 +48,8 @@ function find(src: string, re: RegExp): string[] {
 const CHECKS: Record<Rule, (src: string) => string[]> = {
   tinyText: (s) =>
     find(s, /text-\[(\d+(?:\.\d+)?)px\]/g).filter((m) => parseFloat(m.slice(6)) < 12),
-  hex: (s) => find(s.replace(/&#\w+;/g, ""), /#[0-9a-fA-F]{3,8}\b/g),
+  // Not preceded by a word char, so "repo#142" style PR refs are not hex.
+  hex: (s) => find(s.replace(/&#\w+;/g, ""), /(?<![\w])#[0-9a-fA-F]{3,8}\b/g),
   rgba: (s) => find(s, /rgba?\(/g),
   legacy: (s) =>
     find(s, /(?:\b[a-z]+-|--color-)(?:ink|ember|crimson(?:-hover|-active)?)(?![a-z])/g),

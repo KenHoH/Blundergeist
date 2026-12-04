@@ -135,16 +135,16 @@ export function HeroPreview() {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsHovered(false);
       }}
-      className="w-full max-w-[440px] overflow-hidden lg:max-w-[400px] xl:max-w-[460px] 2xl:max-w-[500px] rounded-xl border border-zinc-800 bg-zinc-900/50"
+      className="w-full max-w-[440px] overflow-hidden lg:max-w-[400px] xl:max-w-[460px] 2xl:max-w-[500px] rounded-xl border border-line bg-surface"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2.5">
-        <div className="flex min-w-0 items-baseline gap-2 text-xs">
-          <span className="shrink-0 text-zinc-500">Sample</span>
-          <span className="truncate font-mono text-zinc-300">acme-corp/quantum-api#142</span>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <div className="flex min-w-0 items-baseline gap-2 text-sm">
+          <span className="shrink-0 text-ash">Sample</span>
+          <span className="truncate font-mono text-ivory">acme-corp/quantum-api#142</span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="font-mono text-xs tabular-nums text-zinc-500">
+          <span className="font-mono text-sm tabular-nums text-ash">
             {active.commitNumber}/{TOTAL_COMMITS}
           </span>
           <button
@@ -152,7 +152,7 @@ export function HeroPreview() {
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? "Play sample" : "Pause sample"}
             title={isPaused ? "Play" : "Pause"}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ash transition-colors hover:bg-raised hover:text-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-text"
           >
             {isPaused ? (
               <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -196,28 +196,28 @@ export function HeroPreview() {
                   setIsPaused(true);
                 }}
                 aria-current={isCurrent ? "step" : undefined}
-                className={`grid w-full cursor-pointer grid-cols-[2rem_1fr_auto] items-center gap-x-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
-                  isCurrent ? "bg-zinc-800/80" : "hover:bg-zinc-800/40"
+                className={`grid w-full cursor-pointer grid-cols-[2rem_1fr_auto] items-center gap-x-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-text ${
+                  isCurrent ? "bg-raised" : "hover:bg-raised"
                 }`}
               >
-                <span className={`font-mono text-[11px] tabular-nums ${isCurrent ? "text-zinc-300" : "text-zinc-600"}`}>
+                <span className={`font-mono text-xs tabular-nums ${isCurrent ? "text-ivory" : "text-ash"}`}>
                   #{step.commitNumber}
                 </span>
-                <span className={`truncate text-xs ${isCurrent ? "text-zinc-50" : "text-zinc-400"}`}>
+                <span className={`truncate text-sm ${isCurrent ? "text-ivory" : "text-ash"}`}>
                   {step.message}
                 </span>
                 <MoveBadge label={step.label} />
                 {isCurrent && (
-                  <span className="col-start-2 col-end-4 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
-                    <span className="font-mono text-zinc-300">
+                  <span className="col-start-2 col-end-4 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ash">
+                    <span className="font-mono text-ivory">
                       {step.from}→{step.to}
                     </span>
-                    <span className="text-zinc-600" aria-hidden="true">·</span>
-                    <span className={`font-mono tabular-nums ${step.evalScore >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                    <span className="text-ash" aria-hidden="true">·</span>
+                    <span className={`font-mono tabular-nums ${step.evalScore >= 0 ? "text-green" : "text-blood-text"}`}>
                       eval {formatEval(step.evalScore)}
-                      <span className="text-zinc-500"> ({formatEval(delta)})</span>
+                      <span className="text-ash"> ({formatEval(delta)})</span>
                     </span>
-                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                    <span className="text-ash" aria-hidden="true">·</span>
                     <span>{step.note}</span>
                   </span>
                 )}

@@ -500,11 +500,18 @@ html::-webkit-scrollbar-corner {
 
 /* Sky: near-black, a faint burgundy glow behind the headline, and a little
    warmth along the horizon. */
+/* Silhouette shades for the scenery: darker than the charcoal page so the
+   estate, railings and hills read as shapes against the sky. */
+.gb-backdrop {
+  --gb-shadow: #08070a;
+  --gb-shadow-hi: #0d0c10;
+  --gb-ridge: #1d1a21;
+}
 .gb-sky {
   background:
-    radial-gradient(ellipse 46% 42% at 50% 50%, rgba(92, 10, 18, 0.26), transparent 72%),
-    radial-gradient(ellipse 90% 38% at 50% 100%, rgba(70, 8, 14, 0.32), transparent 72%),
-    linear-gradient(to bottom, #050203 0%, #090304 60%, #0e0406 100%);
+    radial-gradient(ellipse 46% 42% at 50% 50%, color-mix(in srgb, var(--color-wine) 30%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 38% at 50% 100%, color-mix(in srgb, var(--color-wine) 30%, transparent), transparent 72%),
+    linear-gradient(to bottom, #0f0e12 0%, #121115 60%, var(--color-night) 100%);
 }
 
 /* Blood moon: dark crimson, lit from the upper left, with a soft halo. Its
@@ -544,7 +551,7 @@ html::-webkit-scrollbar-corner {
 /* Bare branches: only just lighter than the sky, so they read as shapes in
    the dark rather than drawn lines. Stationary. */
 .gb-branch {
-  color: #1a080b;
+  color: #221c22;
 }
 @media (max-width: 767px) {
   .gb-branch { opacity: 0.7; }
@@ -554,7 +561,7 @@ html::-webkit-scrollbar-corner {
    sideways (by --gb-drift) and back, the middle one rises and falls, the
    inner one flaps: a squash from the body, not a cartoon wingbeat. */
 .gb-bat {
-  color: #290d11;
+  color: #2e2126;
   animation: gb-bat-drift 20s ease-in-out infinite;
 }
 .gb-bat-bob {

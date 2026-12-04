@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <div
       ref={rootRef}
-      className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-ink text-ivory selection:bg-crimson/40 selection:text-ivory"
+      className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-night text-ivory selection:bg-blood/60 selection:text-ivory"
     >
       <noscript dangerouslySetInnerHTML={{ __html: NO_JS_ENTER }} />
 
@@ -50,11 +50,11 @@ export default function Home() {
         >
           {/* Ornament: a four-point star between two fading rules */}
           <div data-enter="fade" aria-hidden="true" className="mb-3 flex w-full max-w-xl items-center gap-4 tall:mb-5">
-            <span className="h-px flex-1 bg-linear-to-r from-transparent to-crimson/80" />
-            <svg viewBox="0 0 24 24" className="hero-star h-7 w-7 text-crimson tall:h-9 tall:w-9">
+            <span className="h-px flex-1 bg-linear-to-r from-transparent to-blood" />
+            <svg viewBox="0 0 24 24" className="hero-star h-7 w-7 text-blood-text tall:h-9 tall:w-9">
               <path fill="currentColor" d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" />
             </svg>
-            <span className="h-px flex-1 bg-linear-to-l from-transparent to-crimson/80" />
+            <span className="h-px flex-1 bg-linear-to-l from-transparent to-blood" />
           </div>
 
           <h1
@@ -64,7 +64,7 @@ export default function Home() {
             className="hero-title font-display text-[3.75rem] font-bold leading-[0.95] tracking-[-0.015em] sm:text-7xl md:text-8xl lg:text-[7.5rem] tall:lg:text-[8.5rem]"
           >
             <span className="text-ivory">Blunder</span>
-            <span className="text-crimson">Geist</span>
+            <span className="text-blood-text">Geist</span>
           </h1>
 
           <h2
@@ -74,7 +74,7 @@ export default function Home() {
           >
             <span className="block">Every commit is a move.</span>
             <span className="block">
-              Find the <span className="text-crimson">blunders</span> before you merge.
+              Find the <span className="text-blood-text">blunders</span> before you merge.
             </span>
           </h2>
 
@@ -94,7 +94,7 @@ export default function Home() {
 
       {/* Features, how it works, scoring and data: about 1.6 screens tall, sized
           so the scroll stops show two parts at a time (see landing-sections.tsx). */}
-      <div className={`${SNAP_SECTION} border-t border-crimson/10`}>
+      <div className={`${SNAP_SECTION} border-t border-line`}>
         <div className={CONTAINER}>
           <FeaturesAndExplanation />
         </div>
