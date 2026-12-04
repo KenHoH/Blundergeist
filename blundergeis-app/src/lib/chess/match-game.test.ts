@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { hasGameFor, matchGame, MIN_PLIES } from "./match-game";
+import {
+  hasGameFor,
+  matchGame,
+  MIN_PLIES,
+  pickGame,
+  maxMovesForOutcome,
+  type GameEntry,
+} from "./match-game";
 import { Chess } from "chess.js";
 import { pgnToMoves, pgnToSequence } from "./pgn-to-moves";
 import type { MoveLabel } from "@/types/review";
@@ -156,5 +163,27 @@ describe("pgnToSequence", () => {
     const { startFen, moves } = pgnToSequence(pgn, ["Good"]);
     expect(moves.map((m) => m.san)).toEqual(["Qh5#"]);
     expect(new Chess(startFen).moveNumber()).toBe(3);
+  });
+});
+
+describe("pickGame", () => {
+  const g = (id: string, moveCount: number, plies: number, outcome = "white_win"): GameEntry =>
+    ({ id, moveCount, plies, outcome, description: id, pgn: id });
+
+  it("falls back to a game with enough White moves, not just enough plies", () => {
+    // No exact 4-move game. The old ply rule would pick "few-white-moves"
+    // (6 plies, closest to 4) although it has only 3 White moves.
+    const lib = [g("few-white-moves", 3, 6), g("five-moves", 5, 9)];
+    expect(pickGame(lib, 4, "white_win", 0).id).toBe("five-moves");
+  });
+
+  it("relaxes the outcome only when no game of that outcome has enough White moves", () => {
+    const lib = [g("short-win", 3, 5), g("long-draw", 6, 12, "draw")];
+    expect(pickGame(lib, 5, "white_win", 0).id).toBe("long-draw");
+  });
+
+  it("maxMovesForOutcome returns the largest moveCount", () => {
+    expect(maxMovesForOutcome("white_win")).toBe(10);
+    expect(maxMovesForOutcome("draw")).toBe(10);
   });
 });

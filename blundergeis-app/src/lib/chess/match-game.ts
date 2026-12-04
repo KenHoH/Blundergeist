@@ -14,14 +14,14 @@ import gamesData from "./games.json";
 //   black_mate → Black's reply to White's Nth move mates    (2N plies)
 //   draw       → Black's reply makes threefold repetition   (2N plies)
 //
-// pgnToSequence still maps commits onto the last N plies (both colours);
-// moving to one White move per commit is a separate change. Either way the
-// final commit lands on the game's last ply, so the board reaches a real end.
+// pgnToSequence maps each commit onto one of the game's last N White
+// moves, so the final commit (white_win) or its reply (black_mate, draw)
+// always lands on the game's real end.
 // ---------------------------------------------------------------------------
 
 type Outcome = GameReviewPayload["outcome"];
 
-interface GameEntry {
+export interface GameEntry {
   id: string;
   moveCount: number; // commits (White moves) this game is for (3–10)
   plies: number; // total half-moves in this complete game (>= 2 * moveCount - 1)
@@ -76,27 +76,23 @@ export function hasGameFor(commitCount: number, outcome: Outcome): boolean {
 
   // Exact bucket: the library is keyed by moveCount (3–10) × outcome,
   // with 3 genuine terminal games per bucket. A bucket game always has
-  // plies >= moveCount, so every commit maps to a real ply and the final
-  // commit lands on the game's terminal position.
+  // moveCount White moves, so every commit maps to a real White move.
   return games.some(
-    (g) =>
-      g.outcome === targetOutcome &&
-      g.moveCount === clampedCount &&
-      g.plies >= clampedCount
+    (g) => g.outcome === targetOutcome && g.moveCount === clampedCount
   );
 }
 
 /**
- * Returns the highest ply count available in the library for a given
+ * Returns the highest White-move count available in the library for a given
  * outcome (null if no games exist for that outcome).
  */
-export function maxPliesForOutcome(outcome: Outcome): number | null {
+export function maxMovesForOutcome(outcome: Outcome): number | null {
   const games = gamesData.games as GameEntry[];
   const targetOutcome = normalizeOutcome(outcome);
-  const plies = games
+  const counts = games
     .filter((g) => g.outcome === targetOutcome)
-    .map((g) => g.plies);
-  return plies.length > 0 ? Math.max(...plies) : null;
+    .map((g) => g.moveCount);
+  return counts.length > 0 ? Math.max(...counts) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,67 +100,76 @@ export function maxPliesForOutcome(outcome: Outcome): number | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Picks a complete PGN game from games.json that matches the PR outcome and
- * has enough plies for the commit count, preferring the closest length.
+ * Picks a complete PGN game from the library that matches the PR outcome and
+ * has enough White moves for the commit count, preferring the closest fit.
  *
- * Selection strategy:
- *   1. Filter to games with the matching outcome and plies >= commitCount.
- *   2. Among those, keep the ones with the smallest surplus (closest fit),
- *      so the sampled board moves are as evenly spread as possible.
- *   3. If no outcome match, relax the outcome filter (any game with
- *      enough plies) — the outcome banner is still shown by the UI.
- *   4. Pick deterministically using prNumber % pool.length so the same PR
- *      always gets the same game, but different PRs vary.
+ * Selection passes (compare `moveCount` — White moves — never plies):
+ *   1. Exact bucket: outcome matches and moveCount === n.
+ *   2. Same outcome, moveCount >= n, smallest moveCount - n.
+ *   3. Any outcome, same rule (outcome banner is still shown by the UI).
+ *   4. Largest moveCount.
+ * The final pool is picked from deterministically via prNumber % pool.length,
+ * so the same PR always gets the same game, but different PRs vary.
  *
- * @param commitCount - Number of PR moves/commits (capped 3–10 by grouping)
+ * @param library     - Game library (games.json entries).
+ * @param commitCount - Number of PR commits (White moves, capped 3–10 by grouping)
  * @param outcome     - PR outcome from the Truth Layer
  * @param prNumber    - Stable seed for pool selection
- * @returns The matched complete PGN string (plies >= commitCount)
+ * @returns The matched library entry (moveCount >= commitCount after clamping)
+ */
+export function pickGame(
+  library: GameEntry[],
+  commitCount: number,
+  outcome: Outcome,
+  prNumber: number
+): GameEntry {
+  const games = library;
+  const targetOutcome = normalizeOutcome(outcome);
+  const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
+
+  // Pass 1: exact moveCount bucket for the outcome (3 games per bucket).
+  const exact = games.filter(
+    (g) => g.outcome === targetOutcome && g.moveCount === clampedCount
+  );
+  if (exact.length > 0) return exact[prNumber % exact.length];
+
+  // Pass 2: matching outcome, any game with enough White moves,
+  // smallest surplus over the required count.
+  const enough = games.filter(
+    (g) => g.outcome === targetOutcome && g.moveCount >= clampedCount
+  );
+  if (enough.length > 0) {
+    const minSurplus = Math.min(...enough.map((g) => g.moveCount - clampedCount));
+    const closest = enough.filter((g) => g.moveCount - clampedCount === minSurplus);
+    return closest[prNumber % closest.length];
+  }
+
+  // Pass 3: relax outcome — any game with enough White moves
+  const any = games.filter((g) => g.moveCount >= clampedCount);
+  if (any.length > 0) {
+    const minSurplus = Math.min(...any.map((g) => g.moveCount - clampedCount));
+    const closest = any.filter((g) => g.moveCount - clampedCount === minSurplus);
+    return closest[prNumber % closest.length];
+  }
+
+  // Pass 4: last resort — the game with the most White moves, regardless of outcome
+  const maxMoves = Math.max(...games.map((g) => g.moveCount));
+  const longest = games.filter((g) => g.moveCount === maxMoves);
+  if (longest.length > 0) return longest[prNumber % longest.length];
+
+  throw new Error(
+    `[match-game] No games found in library for commitCount=${clampedCount}, ` +
+    `outcome=${targetOutcome}`
+  );
+}
+
+/**
+ * Picks a game from the built-in library for this PR (see {@link pickGame}).
  */
 export function matchGame(
   commitCount: number,
   outcome: Outcome,
   prNumber: number
 ): string {
-  const games = gamesData.games as GameEntry[];
-  const targetOutcome = normalizeOutcome(outcome);
-  const clampedCount = Math.max(MIN_PLIES, Math.min(MAX_PLIES, commitCount));
-
-  // Pass 1: exact moveCount bucket for the outcome (3 games per bucket).
-  const pool = games.filter(
-    (g) =>
-      g.outcome === targetOutcome &&
-      g.moveCount === clampedCount &&
-      g.plies >= clampedCount
-  );
-  if (pool.length > 0) return pool[prNumber % pool.length].pgn;
-
-  // Pass 2 (fallback): matching outcome, any game with enough plies,
-  // smallest surplus over the required count.
-  const enough = games.filter(
-    (g) => g.outcome === targetOutcome && g.plies >= clampedCount
-  );
-  if (enough.length > 0) {
-    const minSurplus = Math.min(...enough.map((g) => g.plies - clampedCount));
-    const closest = enough.filter((g) => g.plies - clampedCount === minSurplus);
-    return closest[prNumber % closest.length].pgn;
-  }
-
-  // Pass 3: relax outcome — any game with enough plies
-  const any = games.filter((g) => g.plies >= clampedCount);
-  if (any.length > 0) {
-    const minSurplus = Math.min(...any.map((g) => g.plies - clampedCount));
-    const closest = any.filter((g) => g.plies - clampedCount === minSurplus);
-    return closest[prNumber % closest.length].pgn;
-  }
-
-  // Pass 4: last resort — the longest game available regardless of outcome
-  const maxPlies = Math.max(...games.map((g) => g.plies));
-  const longest = games.filter((g) => g.plies === maxPlies);
-  if (longest.length > 0) return longest[prNumber % longest.length].pgn;
-
-  throw new Error(
-    `[match-game] No games found in library for commitCount=${clampedCount}, ` +
-    `outcome=${targetOutcome}`
-  );
+  return pickGame(gamesData.games as GameEntry[], commitCount, outcome, prNumber).pgn;
 }

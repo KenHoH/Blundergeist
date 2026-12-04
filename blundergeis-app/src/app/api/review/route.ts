@@ -4,7 +4,7 @@ import { fetchPR } from "@/lib/github/fetch-pr";
 import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
-import { matchGame, hasGameFor, maxPliesForOutcome, MIN_PLIES } from "@/lib/chess/match-game";
+import { matchGame, hasGameFor, maxMovesForOutcome, MIN_PLIES } from "@/lib/chess/match-game";
 import { pgnToSequence } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
 import type { GameReviewPayload, ReviewMove, MoveLabel, ReviewErrorBody } from "@/types/review";
@@ -275,17 +275,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (!hasAnyGame) {
       const coverage = (["white_win", "black_mate", "draw"] as const)
-        .map((o) => maxPliesForOutcome(o))
+        .map((o) => maxMovesForOutcome(o))
         .filter((p): p is number => p !== null);
       const longest = coverage.length > 0 ? Math.max(...coverage) : 0;
       return NextResponse.json(
         {
           error:
-            `No chess game in the library can represent this PR: ${moveCount} board moves required ` +
-            `(${pr.totalCommits} gradable commits after excluding merge/empty commits, ` +
-            `grouped to ${moveCount} moves), but the longest game has ${longest} plies. ` +
-            `PRs are grouped to 3–10 board moves; ` +
-            `add a longer game to src/lib/chess/games.json to support this PR.`,
+            `No chess game in the library can represent this PR: ${moveCount} commits need ` +
+            `${moveCount} White moves, but the longest game has ${longest}. ` +
+            `PRs are grouped to 3–10 board moves; add a longer game with npm run games:generate.`,
         },
         { status: 422 }
       );
