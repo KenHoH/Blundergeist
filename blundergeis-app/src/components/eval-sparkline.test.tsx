@@ -23,22 +23,17 @@ afterEach(() => {
 });
 
 describe("EvalSparkline", () => {
-  it("graph dots don't look or act clickable: the board moves only with the board controls", () => {
+  it("clicking a graph dot moves the board to that commit", () => {
     const onSelectMove = vi.fn();
     act(() =>
       root.render(
-        <EvalSparkline
-          moves={sample.moves as ReviewMove[]}
-          currentIndex={2}
-          // @ts-expect-error The graph no longer navigates, so it takes no onSelectMove.
-          onSelectMove={onSelectMove}
-        />
+        <EvalSparkline moves={sample.moves as ReviewMove[]} currentIndex={2} onSelectMove={onSelectMove} />
       )
     );
-    const dots = container.querySelectorAll("circle");
-    expect(dots.length).toBeGreaterThan(0);
-    dots.forEach((dot) => act(() => dot.dispatchEvent(new MouseEvent("click", { bubbles: true }))));
-    expect(onSelectMove).not.toHaveBeenCalled();
-    expect(container.querySelectorAll(".cursor-pointer")).toHaveLength(0);
+    const dots = container.querySelectorAll("svg g");
+    // Dot 0 is the start position, dot 5 is commit 5.
+    act(() => dots[5].dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(onSelectMove).toHaveBeenCalledWith(5);
+    expect(dots[5].getAttribute("class")).toContain("cursor-pointer");
   });
 });

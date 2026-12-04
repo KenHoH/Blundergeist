@@ -8,11 +8,13 @@ import { ReviewMove } from "@/types/review";
 export interface EvalSparklineProps {
   moves: ReviewMove[];
   currentIndex: number;
+  onSelectMove?: (index: number) => void;
 }
 
 export function EvalSparkline({
   moves,
   currentIndex,
+  onSelectMove,
 }: EvalSparklineProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -157,8 +159,7 @@ export function EvalSparkline({
           />
         )}
 
-        {/* Commit markers: hover shows the commit's score. They don't move
-            the board; only the board controls do. */}
+        {/* Interactive commit markers */}
         {coords.map((pt) => {
           const isCurrent = pt.index === currentIndex;
           const isBlunder = pt.label === "Blunder";
@@ -176,8 +177,10 @@ export function EvalSparkline({
           return (
             <g
               key={pt.index}
+              className={onSelectMove ? "cursor-pointer" : undefined}
               onMouseEnter={() => setHoveredIndex(pt.index)}
               onMouseLeave={() => setHoveredIndex(null)}
+              onClick={() => onSelectMove?.(pt.index)}
             >
               {/* Invisible wider hit target */}
               <circle cx={pt.x} cy={pt.y} r={10} fill="transparent" />

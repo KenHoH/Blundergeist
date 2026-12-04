@@ -11,13 +11,12 @@ import sample from "@/mocks/sample-review.json";
 
 // The demo PR: commit 6 is an Inaccuracy, commit 8 the Blunder (the worst).
 const moves = sample.moves as ReviewMove[];
-const WORST = moves[7];
 const INACCURACY = moves[5];
 
 let container: HTMLDivElement;
 let root: Root;
 let requestExplanation: Mock<(commitSha: string) => Promise<void>>;
-const scrollTo = vi.fn();
+let onSelectMove: Mock<(index: number) => void>;
 
 function explainState(statuses: Record<string, ExplainStatus> = {}): ExplainBudgetState {
   return { used: 0, exhausted: false, statuses, fetchBudget: async () => {}, requestExplanation };
@@ -26,7 +25,13 @@ function explainState(statuses: Record<string, ExplainStatus> = {}): ExplainBudg
 function render(statuses: Record<string, ExplainStatus> = {}) {
   act(() =>
     root.render(
-      <MoveList moves={moves} currentIndex={1} explain={explainState(statuses)} explainEnabled />
+      <MoveList
+        moves={moves}
+        currentIndex={1}
+        explain={explainState(statuses)}
+        explainEnabled
+        onSelectMove={onSelectMove}
+      />
     )
   );
 }
@@ -45,8 +50,7 @@ const whyToggle = (pos: number) =>
 
 beforeEach(() => {
   requestExplanation = vi.fn<(commitSha: string) => Promise<void>>(async () => {});
-  scrollTo.mockClear();
-  HTMLElement.prototype.scrollTo = scrollTo as unknown as HTMLElement["scrollTo"];
+  onSelectMove = vi.fn<(index: number) => void>();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -57,30 +61,38 @@ afterEach(() => {
   container.remove();
 });
 
-describe("MoveList: the board moves only with the board controls", () => {
-  it("commit rows are not buttons, so clicking one can't move the board", () => {
+describe("MoveList: clicking in the Commits panel moves the board", () => {
+  it("clicking a commit box moves the board to that commit", () => {
     render();
-    for (const m of moves) {
-      const message = byText(m.commitMessage);
-      expect(message, m.commitMessage).toBeDefined();
-      expect(message!.closest("button")).toBeNull();
-    }
+    act(() => byText(moves[3].commitMessage)!.click());
+    expect(onSelectMove).toHaveBeenCalledWith(4);
   });
 
-  it("the PR Overview row is not a button", () => {
+  it("every commit box is clickable", () => {
     render();
-    expect(byText("PR Overview (Initial State)")!.closest("button")).toBeNull();
+    moves.forEach((m, i) => {
+      act(() => byText(m.commitMessage)!.click());
+      expect(onSelectMove).toHaveBeenLastCalledWith(i + 1);
+    });
   });
 
-  it("Jump to worst opens the worst commit's details in the list and scrolls to it", () => {
+  it("clicking the PR Overview row goes back to the start", () => {
     render();
-    expect(whyToggle(8).getAttribute("aria-expanded")).toBe("false");
+    act(() => byText("PR Overview (Initial State)")!.click());
+    expect(onSelectMove).toHaveBeenCalledWith(0);
+  });
 
+  it("Jump to worst moves the board to the worst commit", () => {
+    render();
     act(() => button("Jump to worst")!.click());
+    expect(onSelectMove).toHaveBeenCalledWith(8);
+  });
 
-    expect(whyToggle(8).getAttribute("aria-expanded")).toBe("true");
-    expect(container.textContent).toContain(`Why ${WORST.label}:`);
-    expect(scrollTo).toHaveBeenCalled();
+  it("Why ▾ opens a commit's details without moving the board", () => {
+    render();
+    act(() => whyToggle(6).click());
+    expect(whyToggle(6).getAttribute("aria-expanded")).toBe("true");
+    expect(onSelectMove).not.toHaveBeenCalled();
   });
 
   it("Explain this commit with AI asks for that commit's explanation in place", () => {
@@ -88,6 +100,7 @@ describe("MoveList: the board moves only with the board controls", () => {
     act(() => whyToggle(6).click());
     act(() => button("Explain this commit with AI")!.click());
     expect(requestExplanation).toHaveBeenCalledWith(INACCURACY.commitSha);
+    expect(onSelectMove).not.toHaveBeenCalled();
   });
 
   it("shows that the AI is working while that commit's explanation loads", () => {
