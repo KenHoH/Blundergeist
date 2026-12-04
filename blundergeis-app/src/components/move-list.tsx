@@ -6,6 +6,7 @@ import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
 import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
 import { ISSUE_LABELS } from "@/lib/review-verdict";
 import { moveNotation } from "@/lib/chess/notation";
+import { ExplainMeter, explainSummary, EXPLAIN_RESET_NOTE } from "./explain-meter";
 
 export interface MoveListProps {
   moves: ReviewMove[];
@@ -197,16 +198,14 @@ export function MoveList({
         {/* Explanation budget */}
         {explainEnabled && (
           <div
-            className={`flex items-center gap-1.5 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
+            className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
               left === 1 ? "border-amber-500/30 text-amber-200/90" : "border-crimson/12 text-ash"
             }`}
           >
             <SparkleIcon />
-            <span>
-              {left === 0
-                ? "No AI explanations left for this PR"
-                : `AI explanations: ${left} of ${MAX_EXPLANATIONS} left for this PR`}
-            </span>
+            <span className="text-ivory/90">AI explanations</span>
+            <ExplainMeter left={left} max={MAX_EXPLANATIONS} />
+            <span>{explainSummary(left, MAX_EXPLANATIONS)}</span>
             <span
               tabIndex={0}
               role="img"
@@ -217,6 +216,9 @@ export function MoveList({
               <InfoIcon />
             </span>
           </div>
+        )}
+        {explainEnabled && left === 0 && (
+          <p className="-mt-1 px-1 text-sm text-ash">{EXPLAIN_RESET_NOTE}</p>
         )}
 
         {/* Collapsible Badge Legend */}
@@ -334,6 +336,15 @@ export function MoveList({
                   {/* Right side: grade, and Why for rows that aren't selected */}
                   <div className="shrink-0 flex flex-col items-end gap-1.5">
                     <MoveBadge label={m.label} />
+                    {ai && (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-medium text-crimson-hover"
+                        title="Already explained. Opening it again is free."
+                      >
+                        <SparkleIcon />
+                        Explained
+                      </span>
+                    )}
                     {!isSelected && (
                       <button
                         type="button"
@@ -415,7 +426,7 @@ export function MoveList({
 }
 
 const EXPLAIN_LIMIT_HELP =
-  "Each pull request gets 3 AI explanations, to keep LLM costs down. Select a commit and use \"Explain with AI\" in its card. Explanations you've already opened don't count again.";
+  `Each pull request gets ${MAX_EXPLANATIONS} AI explanations, shared by everyone who views it, to keep AI costs down. Select a commit and use "Explain with AI" in its card. Commits marked Explained are free to open again. ${EXPLAIN_RESET_NOTE}`;
 
 function SparkleIcon() {
   return (

@@ -6,6 +6,7 @@ import { CommitDiffModal } from "./commit-diff-modal";
 import { parseDiffByFile } from "./commit-diff-modal";
 import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
 import { moveNotation } from "@/lib/chess/notation";
+import { ExplainMeter, explainButtonLabel, EXPLAIN_RESET_NOTE } from "./explain-meter";
 import {
   ISSUE_LABELS,
   LABEL_ORDER,
@@ -467,7 +468,7 @@ function ExplainAction({
   if (left === 0 && !loading) {
     return (
       <p className="text-sm text-ash/80">
-        No AI explanations left for this PR. The grade above comes from CI, diff size and history.
+        No AI explanations left for this PR. {EXPLAIN_RESET_NOTE} The grade above comes from CI, diff size and history.
       </p>
     );
   }
@@ -481,10 +482,11 @@ function ExplainAction({
         aria-busy={loading}
         className="rv-btn-ghost px-3 py-1.5 text-sm font-semibold"
       >
-        {loading ? "Asking the AI…" : label}
+        {loading ? "Asking the AI…" : explainButtonLabel(label, left)}
       </button>
-      <span className="text-sm text-ash/80">
-        {left} of {MAX_EXPLANATIONS} left for this PR
+      <span className="inline-flex items-center gap-2 text-sm text-ash/80">
+        <ExplainMeter left={left} max={MAX_EXPLANATIONS} />
+        Shared by everyone viewing this PR
       </span>
       {error && <p className="basis-full text-sm text-rose-400">{error}</p>}
     </div>
