@@ -61,7 +61,7 @@ export default function Home() {
             id="hero-title"
             data-enter="fade"
             style={enterDelay(80)}
-            className="hero-title font-display text-[3.75rem] font-bold leading-[0.95] tracking-[-0.015em] sm:text-7xl md:text-8xl lg:text-[7.5rem] tall:lg:text-[8.5rem]"
+            className="hero-title font-display text-[2.75rem] font-bold leading-[0.95] tracking-[-0.015em] sm:text-7xl md:text-[5.5rem] lg:text-[7.5rem] tall:xl:text-[8.5rem]"
           >
             <span className="text-ivory">Blunder</span>
             <span className="text-crimson">Geist</span>

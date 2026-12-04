@@ -121,7 +121,7 @@ describe("POST /api/review", () => {
     expect(body.moves[0].codeSnippet).toBe("@@ -1,2 +1,2 @@\n-oldLine\n+newLine");
     expect(body.moves[1].codeSnippet).toBe("@@ -10,1 +10,2 @@\n+addedLine");
     expect(body.moves[2].codeSnippet).toBeUndefined();
-    expect(redisGetMock).toHaveBeenCalledWith("review:v5:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v6:acme:app:7:head123");
   });
 
   it("returns 404 and calls no GitHub PR API for a private repo", async () => {
@@ -166,7 +166,7 @@ describe("POST /api/review", () => {
 
     await POST(reviewRequest("https://github.com/Acme/App/pull/7"));
 
-    expect(redisGetMock).toHaveBeenCalledWith("review:v5:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v6:acme:app:7:head123");
   });
 
   it("rejects a PR that still has fewer than 3 board moves after splitting (PR_TOO_SMALL)", async () => {

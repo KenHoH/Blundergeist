@@ -251,7 +251,7 @@ function ErrorScreen({ title, children }: { title: string; children: ReactNode }
       <div className="rv-panel flex max-w-md flex-col items-center gap-4 p-8 text-center">
         <StarOrnament className="w-40" />
         <h2 className="font-display text-3xl font-semibold text-ivory">{title}</h2>
-        <p className="text-sm leading-relaxed text-ash">{children}</p>
+        <p className="text-base leading-relaxed text-ash">{children}</p>
         <Link href="/" className="rv-btn mt-2 px-5 py-2.5 text-sm">
           ← Back to home
         </Link>
@@ -288,10 +288,10 @@ function ReviewDashboardSkeleton({
           <span aria-hidden="true" className="hidden sm:block h-8 w-px bg-crimson/20" />
           <div className={HEADER_INFO}>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs text-crimson-hover font-bold">
+              <span className="font-mono text-sm text-crimson-hover font-bold">
                 {owner}/{repo}#{prNumber}
               </span>
-              <span className="text-[11px] text-ash font-mono">
+              <span className="text-sm text-ash font-mono">
                 Analyzing PR…
               </span>
             </div>
@@ -489,7 +489,7 @@ function ReviewDashboard({
                 href={prUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-xs text-crimson-hover hover:text-ivory font-bold hover:underline inline-flex items-center gap-1 transition-colors"
+                className="font-mono text-sm text-crimson-hover hover:text-ivory font-bold hover:underline inline-flex items-center gap-1 transition-colors"
                 title={`Open ${payload.repo}#${payload.prNumber} on GitHub`}
               >
                 <span>
@@ -499,7 +499,7 @@ function ReviewDashboard({
               </a>
               {error && isBannerDismissed && (
                 <span
-                  className="text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full"
+                  className="text-xs font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full"
                   title={`Live API unavailable (${error})`}
                 >
                   Demo data
@@ -515,7 +515,7 @@ function ReviewDashboard({
         {/* Accuracy & Report Action */}
         <div className="flex items-center gap-4 shrink-0">
           <div className="hidden sm:flex flex-col items-end" title={scoreExplanation(payload.moves)}>
-            <span className="text-[10px] uppercase tracking-[0.18em] font-semibold text-ash">
+            <span className="text-xs uppercase tracking-[0.18em] font-semibold text-ash">
               PR Accuracy
             </span>
             <span className={`font-display text-2xl font-bold leading-none ${scoreClass}`}>
@@ -524,7 +524,7 @@ function ReviewDashboard({
           </div>
           <button
             onClick={() => setIsSummaryOpen(true)}
-            className="rv-btn text-xs px-4 py-2"
+            className="rv-btn text-sm px-4 py-2"
           >
             <span>Game Report</span>
           </button>
@@ -533,7 +533,7 @@ function ReviewDashboard({
 
       {/* Fallback warning */}
       {error && !isBannerDismissed && (
-        <div className={`${CONTAINER} mt-4 rounded-lg bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-300 flex items-center justify-between gap-3`}>
+        <div className={`${CONTAINER} mt-4 rounded-lg bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 text-sm text-amber-300 flex items-center justify-between gap-3`}>
           <span>
             Live API unavailable ({error}). Showing demo data.
           </span>

@@ -139,12 +139,12 @@ export function HeroPreview() {
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2.5">
-        <div className="flex min-w-0 items-baseline gap-2 text-xs">
+        <div className="flex min-w-0 items-baseline gap-2 text-sm">
           <span className="shrink-0 text-zinc-500">Sample</span>
           <span className="truncate font-mono text-zinc-300">acme-corp/quantum-api#142</span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="font-mono text-xs tabular-nums text-zinc-500">
+          <span className="font-mono text-sm tabular-nums text-zinc-500">
             {active.commitNumber}/{TOTAL_COMMITS}
           </span>
           <button
@@ -200,15 +200,15 @@ export function HeroPreview() {
                   isCurrent ? "bg-zinc-800/80" : "hover:bg-zinc-800/40"
                 }`}
               >
-                <span className={`font-mono text-[11px] tabular-nums ${isCurrent ? "text-zinc-300" : "text-zinc-600"}`}>
+                <span className={`font-mono text-xs tabular-nums ${isCurrent ? "text-zinc-300" : "text-zinc-600"}`}>
                   #{step.commitNumber}
                 </span>
-                <span className={`truncate text-xs ${isCurrent ? "text-zinc-50" : "text-zinc-400"}`}>
+                <span className={`truncate text-sm ${isCurrent ? "text-zinc-50" : "text-zinc-400"}`}>
                   {step.message}
                 </span>
                 <MoveBadge label={step.label} />
                 {isCurrent && (
-                  <span className="col-start-2 col-end-4 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
+                  <span className="col-start-2 col-end-4 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-400">
                     <span className="font-mono text-zinc-300">
                       {step.from}→{step.to}
                     </span>

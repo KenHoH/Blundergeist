@@ -1,5 +1,6 @@
 import type {
   NormalizedCommit,
+  NormalizedFile,
   NormalizedMove,
   MoveSplitReason,
 } from "@/types/github";
@@ -73,7 +74,7 @@ function splitSingleCommit(commit: NormalizedCommit): NormalizedMove[] {
       index: i,
       splitReason: "split-by-hunk",
       commits: [commit],
-      combinedDiff: hunk.slice(0, COMBINED_DIFF_CAP),
+      combinedDiff: withFileHeader(commit.files[0], hunk).slice(0, COMBINED_DIFF_CAP),
       anyCommitFailedCi: commit.ciStatus === "failure",
       anyCommitRevertedLater: commit.wasRevertedLater,
       filesOmitted: commit.files.filter((f) => f.omitted).length,
@@ -87,7 +88,7 @@ function splitSingleCommit(commit: NormalizedCommit): NormalizedMove[] {
     index: i,
     splitReason: "split-by-file",
     commits: [commit],
-    combinedDiff: file.patch.slice(0, COMBINED_DIFF_CAP),
+    combinedDiff: withFileHeader(file).slice(0, COMBINED_DIFF_CAP),
     anyCommitFailedCi: commit.ciStatus === "failure",
     anyCommitRevertedLater: commit.wasRevertedLater,
     filesOmitted: commit.files.filter((f) => f.omitted).length,
@@ -115,7 +116,7 @@ function splitTwoCommits(commits: NormalizedCommit[]): NormalizedMove[] {
           index: moves.length,
           splitReason: "split-by-file",
           commits: [commit],
-          combinedDiff: file.patch.slice(0, COMBINED_DIFF_CAP),
+          combinedDiff: withFileHeader(file).slice(0, COMBINED_DIFF_CAP),
           anyCommitFailedCi: commit.ciStatus === "failure",
           anyCommitRevertedLater: commit.wasRevertedLater,
           filesOmitted: commit.files.filter((f) => f.omitted).length,
@@ -149,7 +150,7 @@ function groupIntoMaxMoves(commits: NormalizedCommit[]): NormalizedMove[] {
 
     const bucket = commits.slice(start, end);
     const rawDiff = bucket
-      .flatMap((c) => diffableFiles(c).map((f) => f.patch))
+      .flatMap((c) => diffableFiles(c).map((f) => withFileHeader(f)))
       .join("\n");
 
     const truncated = rawDiff.length > COMBINED_DIFF_CAP;
@@ -186,7 +187,7 @@ function commitToMove(
   splitReason: MoveSplitReason
 ): NormalizedMove {
   const rawDiff = diffableFiles(commit)
-    .map((f) => f.patch)
+    .map((f) => withFileHeader(f))
     .join("\n");
 
   const truncated = rawDiff.length > COMBINED_DIFF_CAP;
@@ -200,6 +201,21 @@ function commitToMove(
     filesOmitted: commit.files.filter((f) => f.omitted).length,
     linesTruncated: truncated ? rawDiff.length - COMBINED_DIFF_CAP : 0,
   };
+}
+
+/**
+ * Prefixes a file's patch with a git-style header. GitHub's per-file patches
+ * start at the first @@ hunk and carry no file name; the header lets the diff
+ * popup (parseDiffByFile) and the AI judge see which file each hunk is from.
+ */
+function withFileHeader(file: NormalizedFile, body: string = file.patch): string {
+  const header = [`diff --git a/${file.previousPath ?? file.path} b/${file.path}`];
+  if (file.status === "added") header.push("new file mode 100644");
+  else if (file.status === "removed") header.push("deleted file mode 100644");
+  else if (file.status === "renamed" && file.previousPath) {
+    header.push(`rename from ${file.previousPath}`, `rename to ${file.path}`);
+  }
+  return `${header.join("\n")}\n${body}`;
 }
 
 function extractHunks(patch: string): string[] {

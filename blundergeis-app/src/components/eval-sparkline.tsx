@@ -65,7 +65,7 @@ export function EvalSparkline({
 
   return (
     <div className="rv-inset w-full rounded-xl px-3 py-2 flex flex-col gap-1">
-      <div className="flex items-center justify-between text-[10px] text-ash">
+      <div className="flex items-center justify-between text-xs text-ash">
         <span className="font-semibold uppercase tracking-[0.18em] text-ash/80">
           Advantage Graph
         </span>

@@ -28,7 +28,7 @@ export function EvalBar({ score, height = 480 }: EvalBarProps) {
       title={`Code health score (${displayScore}): higher (+) = safer to merge, lower (-) = higher risk`}
     >
       {/* Top Side Label */}
-      <span className="text-[9px] font-bold uppercase tracking-wider text-crimson-hover leading-none">
+      <span className="text-xs font-bold uppercase tracking-wider text-crimson-hover leading-none">
         Risk
       </span>
 
@@ -40,7 +40,7 @@ export function EvalBar({ score, height = 480 }: EvalBarProps) {
           style={{ height: `${blackPercent}%` }}
         >
           {clamped < 0 && (
-            <span className="font-mono text-[10px] font-bold text-[#ff8a92] drop-shadow">
+            <span className="font-mono text-xs font-bold text-[#ff8a92] drop-shadow">
               {displayScore}
             </span>
           )}
@@ -52,7 +52,7 @@ export function EvalBar({ score, height = 480 }: EvalBarProps) {
           style={{ height: `${whitePercent}%` }}
         >
           {clamped >= 0 && (
-            <span className="font-mono text-[10px] font-bold text-ink drop-shadow">
+            <span className="font-mono text-xs font-bold text-ink drop-shadow">
               {displayScore}
             </span>
           )}
@@ -63,12 +63,12 @@ export function EvalBar({ score, height = 480 }: EvalBarProps) {
       </div>
 
       {/* Bottom Side Label */}
-      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400/90 leading-none">
+      <span className="text-xs font-bold uppercase tracking-wider text-emerald-400/90 leading-none">
         Safe
       </span>
 
       {/* Hover Tooltip */}
-      <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-full ml-2.5 top-1/2 -translate-y-1/2 z-30 w-52 rounded-lg bg-[#120809] border border-crimson/25 px-3 py-2 text-[11px] text-ivory/85 shadow-xl">
+      <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-full ml-2.5 top-1/2 -translate-y-1/2 z-30 w-52 rounded-lg bg-[#120809] border border-crimson/25 px-3 py-2 text-sm text-ivory/85 shadow-xl">
         <div className="font-semibold text-ivory mb-0.5">
           Code Health Score ({displayScore})
         </div>

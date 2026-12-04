@@ -134,7 +134,7 @@ function SearchIcon() {
 // The eval scale from −10 (risk) to +10 (safe), with one PR's score marked.
 function EvalPreview() {
   return (
-    <div className="w-full font-mono text-xs tabular-nums">
+    <div className="w-full font-mono text-sm tabular-nums">
       <div className="relative h-2 rounded-full bg-white/8">
         <div className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-linear-to-r from-crimson/45 to-crimson/5" />
         <div className="absolute inset-y-0 left-1/2 w-[22.5%] bg-ivory/80" />
@@ -171,7 +171,7 @@ function ReplayPreview() {
           <Key>←</Key>
           <Key>→</Key>
         </div>
-        <span className="font-mono text-xs text-ash">
+        <span className="font-mono text-sm text-ash">
           move <span className="text-ivory">7</span> of 8
         </span>
       </div>
@@ -204,8 +204,8 @@ function KeyFeatures() {
             className="lp-card flex flex-col p-5 lg:p-6"
           >
             <div className="lp-inset flex h-24 items-center justify-center px-4 lg:px-6">{f.visual}</div>
-            <h3 className="mt-5 text-lg font-semibold leading-snug text-ivory md:text-base lg:text-lg xl:text-xl">{f.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-ash md:text-sm lg:text-[15px] xl:text-base">{f.body}</p>
+            <h3 className="mt-5 text-lg font-semibold leading-snug text-ivory xl:text-xl">{f.title}</h3>
+            <p className="mt-2 text-base leading-relaxed text-ash">{f.body}</p>
           </li>
         ))}
       </ul>
@@ -240,11 +240,11 @@ function HowItWorks() {
             <span className="absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border border-crimson/50 bg-ink font-mono text-sm text-ivory transition-colors duration-200 group-hover:border-crimson group-hover:bg-crimson/15 md:static md:mx-auto">
               {i + 1}
             </span>
-            <h3 className="flex items-center gap-2 pt-1 text-lg font-semibold leading-snug text-ivory md:mt-4 md:justify-center md:pt-0 md:text-base lg:text-lg xl:text-xl">
+            <h3 className="flex items-center gap-2 pt-1 text-lg font-semibold leading-snug text-ivory md:mt-4 md:justify-center md:pt-0 xl:text-xl">
               <span className="text-crimson-hover [&>svg]:h-5 [&>svg]:w-5">{step.icon}</span>
               {step.title}
             </h3>
-            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-ash md:mx-auto md:text-sm lg:text-[15px] xl:text-base">{step.body}</p>
+            <p className="mt-2 max-w-sm text-base leading-relaxed text-ash md:mx-auto">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -260,7 +260,7 @@ function ScoreAndData() {
       <div className="mt-8 grid grid-cols-1 gap-4 lg:mt-10 lg:grid-cols-[3fr_2fr] lg:gap-6">
         <div data-enter="up" data-enter-on="view" className="lp-card flex flex-col p-5 lg:p-7">
           <PanelHeading icon={<GaugeIcon />}>What the score is based on</PanelHeading>
-          <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-[15px] text-ivory/90 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3 lg:text-base">
+          <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-base text-ivory/90 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
             {SCORE_INPUTS.map((item) => (
               <li key={item} className="flex gap-2.5">
                 <Icon className="mt-1 h-4 w-4 text-emerald-400">
@@ -272,7 +272,7 @@ function ScoreAndData() {
           </ul>
           {/* Pushes the note to the bottom when the data panel is taller */}
           <div aria-hidden="true" className="min-h-5 flex-1" />
-          <p className="border-t border-white/8 pt-5 text-[15px] leading-relaxed text-ash lg:text-base">
+          <p className="border-t border-white/8 pt-5 text-base leading-relaxed text-ash">
             <span className="font-medium text-ivory">The chess board is only a visual.</span> Positions are picked to
             match the score. They never change it.
           </p>
@@ -280,7 +280,7 @@ function ScoreAndData() {
 
         <div data-enter="up" data-enter-on="view" style={enterDelay(110)} className="lp-card p-5 lg:p-7">
           <PanelHeading icon={<ShieldIcon />}>Your data</PanelHeading>
-          <ul className="mt-5 flex flex-col gap-3 text-[15px] text-ivory/90 lg:text-base">
+          <ul className="mt-5 flex flex-col gap-3 text-base text-ivory/90">
             {DATA_NOTES.map((item) => (
               <li key={item} className="flex gap-3">
                 <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-ash" aria-hidden="true" />

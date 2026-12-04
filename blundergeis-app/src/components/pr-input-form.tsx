@@ -189,7 +189,7 @@ export function PrInputForm() {
             placeholder="github.com/owner/repo/pull/123"
             aria-invalid={Boolean(error)}
             aria-describedby={error || parsed ? statusId : undefined}
-            className={`h-12 w-full rounded-lg border bg-black/40 pl-12 pr-12 font-mono text-sm text-ivory backdrop-blur-[2px] placeholder:text-ash/60 transition-[border-color,box-shadow,background-color] duration-200 focus:bg-black/60 focus:outline-none focus-visible:ring-[3px] read-only:text-ash ${
+            className={`h-12 w-full rounded-lg border bg-black/40 pl-12 pr-12 font-mono text-base text-ivory backdrop-blur-[2px] placeholder:text-ash/60 transition-[border-color,box-shadow,background-color] duration-200 focus:bg-black/60 focus:outline-none focus-visible:ring-[3px] read-only:text-ash ${
               error
                 ? "border-[#ff6b72]/70 focus-visible:ring-crimson/30"
                 : "border-crimson/40 hover:border-crimson/60 focus-visible:border-crimson focus-visible:shadow-[0_0_26px_-6px_rgba(201,22,36,0.55)] focus-visible:ring-crimson/25"
@@ -218,7 +218,7 @@ export function PrInputForm() {
           data-state={buttonState}
           data-enter="pop"
           style={enterDelay(580)}
-          className={`group/btn inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory/80 focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${BUTTON_STYLES[buttonState]}`}
+          className={`group/btn inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory/80 focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${BUTTON_STYLES[buttonState]}`}
         >
           {busy ? (
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
@@ -232,7 +232,7 @@ export function PrInputForm() {
       </form>
 
       {/* Status (validation / ready) */}
-      <div aria-live="polite" className="text-[13px] leading-5 empty:hidden">
+      <div aria-live="polite" className="text-sm leading-5 empty:hidden">
         {error ? (
           <p id={statusId} role="alert" className="flex items-start gap-1.5 text-left text-[#ff6b72]">
             <svg className="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -260,7 +260,7 @@ export function PrInputForm() {
       <p
         data-enter="fade"
         style={enterDelay(680)}
-        className="mt-3 flex w-full max-w-md items-center gap-4 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-ash/70"
+        className="mt-3 flex w-full max-w-md items-center gap-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-ash/70"
       >
         <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-crimson/35" />
         Try an example
@@ -278,7 +278,7 @@ export function PrInputForm() {
               aria-pressed={isSelected}
               data-enter="up"
               style={enterDelay(740 + i * 70)}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/70 disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/70 disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
                   ? "border-crimson/70 bg-crimson/15 text-ivory"
                   : "border-crimson/20 bg-black/40 text-ash hover:border-crimson/50 hover:text-ivory"

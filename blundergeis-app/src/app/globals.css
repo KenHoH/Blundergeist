@@ -13,7 +13,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-crimson-pro), Georgia, serif;
+  --font-display: var(--font-cinzel), Georgia, serif;
 
   /* Gothic landing palette */
   --color-ink: #050303;

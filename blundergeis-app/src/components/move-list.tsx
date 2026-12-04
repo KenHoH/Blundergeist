@@ -6,6 +6,7 @@ import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
 import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
 import { ISSUE_LABELS } from "@/lib/review-verdict";
 import { moveNotation } from "@/lib/chess/notation";
+import { ExplainMeter, explainSummary, EXPLAIN_RESET_NOTE } from "./explain-meter";
 
 export interface MoveListProps {
   moves: ReviewMove[];
@@ -124,10 +125,10 @@ export function MoveList({
       <div className="shrink-0 flex flex-col gap-2.5 border-b border-crimson/15 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
+            <h2 className="font-display text-lg font-semibold text-ivory">
               Commits ({moves.length})
-            </span>
-            <span className="text-xs font-mono text-ash/80">
+            </h2>
+            <span className="text-sm font-mono text-ash/80">
               {currentIndex === 0
                 ? "Position: Start"
                 : `Move ${currentIndex} of ${moves.length}`}
@@ -139,7 +140,7 @@ export function MoveList({
               <button
                 type="button"
                 onClick={() => onSelectMove(worstMovePosition)}
-                className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-[11px] font-semibold transition cursor-pointer"
+                className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-sm font-semibold transition cursor-pointer"
                 title={`Jump to worst move (Move ${worstMovePosition})`}
               >
                 Jump to worst
@@ -148,7 +149,7 @@ export function MoveList({
             <button
               type="button"
               onClick={() => setShowLegend((prev) => !prev)}
-              className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${
+              className={`px-2 py-1 rounded-md border text-sm font-semibold transition cursor-pointer ${
                 showLegend
                   ? "bg-crimson/15 border-crimson/50 text-ivory"
                   : "bg-white/3 hover:bg-crimson/10 border-crimson/20 hover:border-crimson/45 text-ivory/80 hover:text-ivory"
@@ -165,7 +166,7 @@ export function MoveList({
           <button
             type="button"
             onClick={() => setFilterMode("all")}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-sm font-medium transition cursor-pointer ${
               activeFilter === "all"
                 ? "bg-crimson/15 text-ivory border border-crimson/50"
                 : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory"
@@ -182,7 +183,7 @@ export function MoveList({
                 ? "No commits were graded Inaccuracy, Mistake or Blunder"
                 : "Commits graded Inaccuracy, Mistake or Blunder"
             }
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+            className={`px-2.5 py-1 rounded-md text-sm font-medium transition ${
               activeFilter === "issues"
                 ? "bg-amber-500/15 text-amber-300 border border-amber-500/40 cursor-pointer"
                 : issueCount === 0
@@ -197,16 +198,14 @@ export function MoveList({
         {/* Explanation budget */}
         {explainEnabled && (
           <div
-            className={`flex items-center gap-1.5 text-[11px] font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
+            className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
               left === 1 ? "border-amber-500/30 text-amber-200/90" : "border-crimson/12 text-ash"
             }`}
           >
             <SparkleIcon />
-            <span>
-              {left === 0
-                ? "No AI explanations left for this PR"
-                : `AI explanations: ${left} of ${MAX_EXPLANATIONS} left for this PR`}
-            </span>
+            <span className="text-ivory/90">AI explanations</span>
+            <ExplainMeter left={left} max={MAX_EXPLANATIONS} />
+            <span>{explainSummary(left, MAX_EXPLANATIONS)}</span>
             <span
               tabIndex={0}
               role="img"
@@ -218,16 +217,19 @@ export function MoveList({
             </span>
           </div>
         )}
+        {explainEnabled && left === 0 && (
+          <p className="-mt-1 px-1 text-sm text-ash">{EXPLAIN_RESET_NOTE}</p>
+        )}
 
         {/* Collapsible Badge Legend */}
         {showLegend && (
-          <div className="rv-inset p-2.5 grid grid-cols-1 gap-1.5 text-xs">
+          <div className="rv-inset p-2.5 grid grid-cols-1 gap-1.5 text-sm">
             {MOVE_LABEL_LEGEND.map((item) => (
               <div key={item.label} className="flex items-center gap-2">
                 <div className="shrink-0">
                   <MoveBadge label={item.label} />
                 </div>
-                <span className="text-ash text-[11px] leading-snug">
+                <span className="text-ash text-sm leading-snug">
                   {item.description}
                 </span>
               </div>
@@ -254,7 +256,7 @@ export function MoveList({
             <button
               type="button"
               onClick={() => onSelectMove(0)}
-              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-xs cursor-pointer"
+              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-sm cursor-pointer"
             >
               <span
                 className={
@@ -265,14 +267,14 @@ export function MoveList({
               >
                 PR Overview (Initial State)
               </span>
-              <span className="font-mono text-xs text-ash">start</span>
+              <span className="font-mono text-sm text-ash">start</span>
             </button>
           </div>
         )}
 
         {/* Moves */}
         {filteredMoves.length === 0 ? (
-          <div className="py-8 text-center text-xs text-ash/80">
+          <div className="py-8 text-center text-sm text-ash/80">
             No issues in this PR.
           </div>
         ) : (
@@ -311,7 +313,7 @@ export function MoveList({
                     {/* Commit Message (Primary) */}
                     <div className="flex items-start gap-2 min-w-0">
                       <span
-                        className={`font-mono text-xs shrink-0 pt-0.5 ${
+                        className={`font-mono text-sm shrink-0 pt-0.5 ${
                           isSelected
                             ? "text-crimson-hover font-bold"
                             : "text-ash/70"
@@ -320,7 +322,7 @@ export function MoveList({
                         {movePosition}.
                       </span>
                       <span
-                        className={`text-xs leading-snug line-clamp-2 ${
+                        className={`text-sm leading-snug line-clamp-2 ${
                           isSelected
                             ? "font-bold text-ivory"
                             : "font-medium text-ivory/85"
@@ -334,13 +336,22 @@ export function MoveList({
                   {/* Right side: grade, and Why for rows that aren't selected */}
                   <div className="shrink-0 flex flex-col items-end gap-1.5">
                     <MoveBadge label={m.label} />
+                    {ai && (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-medium text-crimson-hover"
+                        title="Already explained. Opening it again is free."
+                      >
+                        <SparkleIcon />
+                        Explained
+                      </span>
+                    )}
                     {!isSelected && (
                       <button
                         type="button"
                         onClick={() => toggleExpand(movePosition)}
                         aria-expanded={isExpanded}
                         title="Why this grade"
-                        className="text-[11px] font-medium px-1.5 py-0.5 rounded transition text-ash hover:text-ivory hover:bg-crimson/15 cursor-pointer"
+                        className="text-sm font-medium px-1.5 py-0.5 rounded transition text-ash hover:text-ivory hover:bg-crimson/15 cursor-pointer"
                       >
                         {isExpanded ? "Hide ▴" : "Why ▾"}
                       </button>
@@ -349,7 +360,7 @@ export function MoveList({
                 </div>
 
                 {/* Secondary metadata: short SHA (copy), author, diff size, board move */}
-                <div className="flex items-center flex-wrap gap-2 pl-[2.125rem] pr-3.5 pb-3 -mt-1.5 text-[11px] text-ash">
+                <div className="flex items-center flex-wrap gap-2 pl-[2.125rem] pr-3.5 pb-3 -mt-1.5 text-sm text-ash">
                   <button
                     type="button"
                     onClick={() => copySha(m.commitSha)}
@@ -370,7 +381,7 @@ export function MoveList({
                     </span>
                   )}
                   <span
-                    className="font-mono text-[10px] text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
+                    className="font-mono text-sm text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
                     title="Board move for this commit"
                   >
                     {moveNotation(m.fen, m.san)}
@@ -379,7 +390,7 @@ export function MoveList({
 
                 {/* Peek at an unselected commit's grade */}
                 {showPeek && (
-                  <div className="rv-inset mx-3.5 mb-3 p-2.5 text-xs flex flex-col gap-1.5">
+                  <div className="rv-inset mx-3.5 mb-3 p-2.5 text-base flex flex-col gap-1.5">
                     <p className="text-ivory/80 leading-relaxed">
                       <span className="font-semibold text-ivory">Why {m.label}: </span>
                       {displayReason}
@@ -391,13 +402,13 @@ export function MoveList({
                       </p>
                     )}
                     {ai ? (
-                      <p className="text-ash/60 text-[10px] mt-0.5">AI explanation</p>
+                      <p className="text-ash/60 text-xs mt-0.5">AI explanation</p>
                     ) : (
                       explainEnabled && (
                         <button
                           type="button"
                           onClick={() => onSelectMove(movePosition)}
-                          className="self-start text-[11px] font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
+                          className="self-start text-sm font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
                         >
                           Open this commit for an AI explanation →
                         </button>
@@ -415,7 +426,7 @@ export function MoveList({
 }
 
 const EXPLAIN_LIMIT_HELP =
-  "Each pull request gets 3 AI explanations, to keep LLM costs down. Select a commit and use \"Explain with AI\" in its card. Explanations you've already opened don't count again.";
+  `Each pull request gets ${MAX_EXPLANATIONS} AI explanations, shared by everyone who views it, to keep AI costs down. Select a commit and use "Explain with AI" in its card. Commits marked Explained are free to open again. ${EXPLAIN_RESET_NOTE}`;
 
 function SparkleIcon() {
   return (
