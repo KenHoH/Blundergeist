@@ -27,7 +27,7 @@ export function contrast(a: string, b: string): number {
 }
 
 const EXPECTED: Record<string, string> = {
-  base: "#141317",
+  night: "#141317",
   surface: "#1c1b21",
   raised: "#26242c",
   line: "#3a3742",
@@ -59,7 +59,7 @@ describe("theme tokens", () => {
     const t = tokens();
     const pairs: Array<[string, string]> = [];
     for (const fg of ["ivory", "ash", "blood-text"]) {
-      for (const bg of ["base", "surface", "raised"]) pairs.push([t[fg], t[bg]]);
+      for (const bg of ["night", "surface", "raised"]) pairs.push([t[fg], t[bg]]);
     }
     pairs.push(["#ffffff", t.blood]);
     pairs.push([t["del-fg"], t["del-bg"]]);

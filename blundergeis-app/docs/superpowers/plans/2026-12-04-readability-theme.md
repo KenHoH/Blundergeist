@@ -27,7 +27,7 @@ All commands run from `blundergeis-app/`.
 
 - **Color tokens** (exact values; the class name is the part after
   `--color-`):
-  - Neutrals: `base #141317`, `surface #1c1b21`, `raised #26242c`,
+  - Neutrals: `night #141317`, `surface #1c1b21`, `raised #26242c`,
     `line #3a3742`.
   - Reds: `blood #c91624`, `blood-text #f45b67`, `wine #5e1219`.
   - Text: `ivory #f3eeea`, `ash #b9b3b0`.
@@ -36,7 +36,9 @@ All commands run from `blundergeis-app/`.
   - Hues: `green #5fd68a`, `blue #7cb4ff`, `amber #f2c14e`, `cyan #5ad4e6`,
     `orange #ff9a4d`.
   - Note: the spec's `bg` token is named `base` here, giving the class
-    `bg-base`.
+    `bg-base`. **Ruling during Task 2:** renamed to `night` (`bg-night`),
+    because `--color-base` collides with Tailwind's `text-base` font size.
+    Read every color mention of `base` below as `night`.
 - **Opacity:** a token may only be used with `/10`, `/30`, or `/60`. The
   exception is `ivory/…` and `ash/…`, which are banned entirely.
 - **Red rules:**
