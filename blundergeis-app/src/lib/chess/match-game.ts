@@ -7,22 +7,24 @@ import gamesData from "./games.json";
 // outcome matches the PR outcome and whose length is the closest fit for
 // the PR's commit count.
 //
-// Every game in the library genuinely ends in a terminal position:
-//   white_win  → White delivers checkmate
-//   black_mate → Black delivers checkmate
-//   draw       → stalemate or threefold repetition
+// The library (games.json, built by `npm run games:generate`) is sized so
+// each commit can be one White move with a Black reply. A game for N
+// commits has N White moves and ends exactly on its last ply:
+//   white_win  → White's Nth move is checkmate             (2N - 1 plies)
+//   black_mate → Black's reply to White's Nth move mates    (2N plies)
+//   draw       → Black's reply makes threefold repetition   (2N plies)
 //
-// pgnToMoves samples evenly-spaced plies from the game and ALWAYS maps the
-// final commit onto the game's last ply (the checkmate/draw move), so the
-// board always reaches a real end result.
+// pgnToSequence still maps commits onto the last N plies (both colours);
+// moving to one White move per commit is a separate change. Either way the
+// final commit lands on the game's last ply, so the board reaches a real end.
 // ---------------------------------------------------------------------------
 
 type Outcome = GameReviewPayload["outcome"];
 
 interface GameEntry {
   id: string;
-  moveCount: number; // board moves this game was selected for (3–10)
-  plies: number; // total half-moves in this complete game (>= moveCount)
+  moveCount: number; // commits (White moves) this game is for (3–10)
+  plies: number; // total half-moves in this complete game (>= 2 * moveCount - 1)
   outcome: string;
   description: string;
   pgn: string;

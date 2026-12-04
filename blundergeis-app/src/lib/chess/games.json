@@ -5,576 +5,576 @@
       "moveCount": 3,
       "plies": 5,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. a4 g5 2. e4 f6 3. Qh5#"
+      "description": "White checkmates on its move 3 (5 plies), reverse Fool's mate",
+      "pgn": "1. e4 f6 2. d3 g5 3. Qh5#"
     },
     {
       "id": "white-win-03-2",
       "moveCount": 3,
       "plies": 5,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. a3 f6 2. e3 g5 3. Qh5#"
+      "description": "White checkmates on its move 3 (5 plies), reverse Fool's mate",
+      "pgn": "1. e3 g5 2. Nc3 f5 3. Qh5#"
     },
     {
       "id": "white-win-03-3",
       "moveCount": 3,
       "plies": 5,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. a3 g5 2. e3 f5 3. Qh5#"
+      "description": "White checkmates on its move 3 (5 plies), reverse Fool's mate",
+      "pgn": "1. e4 f5 2. h4 g5 3. Qh5#"
     },
     {
       "id": "black-mate-03-1",
       "moveCount": 3,
-      "plies": 4,
+      "plies": 6,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. f3 e6 2. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 3 (6 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. f3 a6 3. g4 Qh4#"
     },
     {
       "id": "black-mate-03-2",
       "moveCount": 3,
-      "plies": 4,
+      "plies": 6,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. f4 e6 2. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 3 (6 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. f4 Nc6 3. g4 Qh4#"
     },
     {
       "id": "black-mate-03-3",
       "moveCount": 3,
-      "plies": 4,
+      "plies": 6,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. g4 e6 2. f3 Qh4#"
+      "description": "Black checkmates in reply to White's move 3 (6 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. g4 e6 3. f3 Qh4#"
     },
     {
       "id": "draw-03-1",
       "moveCount": 3,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle (one setup move pair)",
+      "pgn": "1. Na3 Na6 2. Nb1 Nb8 3. Na3 Na6 4. Nb1 Nb8"
     },
     {
       "id": "draw-03-2",
       "moveCount": 3,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Na6 2. Ng1 Nb8 3. Nf3 Na6 4. Ng1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle (one setup move pair)",
+      "pgn": "1. Nf3 Nc6 2. Ng1 Nb8 3. Nf3 Nc6 4. Ng1 Nb8"
     },
     {
       "id": "draw-03-3",
       "moveCount": 3,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nc6 2. Ng1 Nb8 3. Nf3 Nc6 4. Ng1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle (one setup move pair)",
+      "pgn": "1. Nc3 Na6 2. Nb1 Nb8 3. Nc3 Na6 4. Nb1 Nb8"
     },
     {
       "id": "white-win-04-1",
       "moveCount": 4,
-      "plies": 5,
+      "plies": 7,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. c3 f6 2. e4 g5 3. Qh5#"
+      "description": "White checkmates on its move 4 (7 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 f6 3. c3 g5 4. Qh5#"
     },
     {
       "id": "white-win-04-2",
       "moveCount": 4,
-      "plies": 5,
+      "plies": 7,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. e3 g5 2. c3 f5 3. Qh5#"
+      "description": "White checkmates on its move 4 (7 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 g5 3. a3 f5 4. Qh5#"
     },
     {
       "id": "white-win-04-3",
       "moveCount": 4,
-      "plies": 5,
+      "plies": 7,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. e4 g5 2. Nc3 f6 3. Qh5#"
+      "description": "White checkmates on its move 4 (7 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. Bc4 b6 3. Qh5 c6 4. Qxf7#"
     },
     {
       "id": "black-mate-04-1",
       "moveCount": 4,
-      "plies": 4,
+      "plies": 8,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. g4 e5 2. f3 Qh4#"
+      "description": "Black checkmates in reply to White's move 4 (8 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. f3 b6 4. g4 Qh4#"
     },
     {
       "id": "black-mate-04-2",
       "moveCount": 4,
-      "plies": 4,
+      "plies": 8,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. f4 e5 2. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 4 (8 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. f4 h6 4. g4 Qh4#"
     },
     {
       "id": "black-mate-04-3",
       "moveCount": 4,
-      "plies": 4,
+      "plies": 8,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 2 moves (4 plies)",
-      "pgn": "1. g4 e5 2. f4 Qh4#"
+      "description": "Black checkmates in reply to White's move 4 (8 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. g4 e6 4. f3 Qh4#"
     },
     {
       "id": "draw-04-1",
       "moveCount": 4,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nh6 2. Ng1 Ng8 3. Nf3 Nh6 4. Ng1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle",
+      "pgn": "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"
     },
     {
       "id": "draw-04-2",
       "moveCount": 4,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Na3 Nf6 2. Nb1 Ng8 3. Na3 Nf6 4. Nb1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle",
+      "pgn": "1. Nc3 Nh6 2. Nb1 Ng8 3. Nc3 Nh6 4. Nb1 Ng8"
     },
     {
       "id": "draw-04-3",
       "moveCount": 4,
       "plies": 8,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Na3 Na6 2. Nb1 Nb8 3. Na3 Na6 4. Nb1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (8 plies), knight shuffle",
+      "pgn": "1. Nh3 Nf6 2. Ng1 Ng8 3. Nh3 Nf6 4. Ng1 Ng8"
     },
     {
       "id": "white-win-05-1",
       "moveCount": 5,
-      "plies": 5,
+      "plies": 9,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. e3 g5 2. d4 f6 3. Qh5#"
+      "description": "White checkmates on its move 5 (9 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 f6 4. b3 g5 5. Qh5#"
     },
     {
       "id": "white-win-05-2",
       "moveCount": 5,
-      "plies": 5,
+      "plies": 9,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. Nc3 g5 2. e4 f6 3. Qh5#"
+      "description": "White checkmates on its move 5 (9 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 g5 4. b3 f5 5. Qh5#"
     },
     {
       "id": "white-win-05-3",
       "moveCount": 5,
-      "plies": 5,
+      "plies": 9,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 3 moves (5 plies)",
-      "pgn": "1. a4 f5 2. e3 g5 3. Qh5#"
+      "description": "White checkmates on its move 5 (9 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Bc4 c6 4. Qh5 Bb7 5. Qxf7#"
     },
     {
       "id": "black-mate-05-1",
       "moveCount": 5,
-      "plies": 6,
+      "plies": 10,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. h3 e5 2. f4 Qh4+ 3. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 5 (10 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. f3 c6 5. g4 Qh4#"
     },
     {
       "id": "black-mate-05-2",
       "moveCount": 5,
-      "plies": 6,
+      "plies": 10,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. g4 e5 2. a4 h5 3. f4 Qh4#"
+      "description": "Black checkmates in reply to White's move 5 (10 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. f4 a6 5. g4 Qh4#"
     },
     {
       "id": "black-mate-05-3",
       "moveCount": 5,
-      "plies": 6,
+      "plies": 10,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. f4 e5 2. h4 Qxh4+ 3. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 5 (10 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. g4 e6 5. f3 Qh4#"
     },
     {
       "id": "draw-05-1",
       "moveCount": 5,
-      "plies": 8,
+      "plies": 10,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Na3 Nc6 2. Nb1 Nb8 3. Na3 Nc6 4. Nb1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (10 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. Nc3 Nc6 3. Nb1 Nb8 4. Nc3 Nc6 5. Nb1 Nb8"
     },
     {
       "id": "draw-05-2",
       "moveCount": 5,
-      "plies": 8,
+      "plies": 10,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Na3 Nh6 2. Nb1 Ng8 3. Na3 Nh6 4. Nb1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (10 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. Nh3 Na6 3. Ng1 Nb8 4. Nh3 Na6 5. Ng1 Nb8"
     },
     {
       "id": "draw-05-3",
       "moveCount": 5,
-      "plies": 8,
+      "plies": 10,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nc3 Nf6 2. Nb1 Ng8 3. Nc3 Nf6 4. Nb1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (10 plies), knight shuffle",
+      "pgn": "1. c3 b6 2. Na3 Nc6 3. Nb1 Nb8 4. Na3 Nc6 5. Nb1 Nb8"
     },
     {
       "id": "white-win-06-1",
       "moveCount": 6,
-      "plies": 7,
+      "plies": 11,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. g3 f6 2. e4 h5 3. Qxh5+ g6 4. Qxg6#"
+      "description": "White checkmates on its move 6 (11 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 a6 4. b3 f6 5. a3 g5 6. Qh5#"
     },
     {
       "id": "white-win-06-2",
       "moveCount": 6,
-      "plies": 7,
+      "plies": 11,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. Na3 g5 2. b4 f5 3. e3 b5 4. Qh5#"
+      "description": "White checkmates on its move 6 (11 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 Nb8 4. b3 g5 5. h4 f5 6. Qh5#"
     },
     {
       "id": "white-win-06-3",
       "moveCount": 6,
-      "plies": 7,
+      "plies": 11,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. a3 f5 2. b4 g5 3. e3 Nc6 4. Qh5#"
+      "description": "White checkmates on its move 6 (11 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Nc3 c6 4. Bc4 Bb7 5. Qh5 Ra7 6. Qxf7#"
     },
     {
       "id": "black-mate-06-1",
       "moveCount": 6,
-      "plies": 6,
+      "plies": 12,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. h3 e6 2. f3 Qh4+ 3. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 6 (12 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. Ra2 c6 5. f3 h6 6. g4 Qh4#"
     },
     {
       "id": "black-mate-06-2",
       "moveCount": 6,
-      "plies": 6,
+      "plies": 12,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. f3 h5 2. Na3 e5 3. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 6 (12 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. Nb1 a6 5. f4 Nb8 6. g4 Qh4#"
     },
     {
       "id": "black-mate-06-3",
       "moveCount": 6,
-      "plies": 6,
+      "plies": 12,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 3 moves (6 plies)",
-      "pgn": "1. a3 b5 2. g4 e5 3. f4 Qh4#"
+      "description": "Black checkmates in reply to White's move 6 (12 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. c4 e6 5. g4 Bb7 6. f3 Qh4#"
     },
     {
       "id": "draw-06-1",
       "moveCount": 6,
-      "plies": 8,
+      "plies": 12,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nc3 Na6 2. Nb1 Nb8 3. Nc3 Na6 4. Nb1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (12 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. d3 d6 3. Nh3 Nh6 4. Ng1 Ng8 5. Nh3 Nh6 6. Ng1 Ng8"
     },
     {
       "id": "draw-06-2",
       "moveCount": 6,
-      "plies": 8,
+      "plies": 12,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nc3 Nc6 2. Nb1 Nb8 3. Nc3 Nc6 4. Nb1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (12 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. c3 c6 3. Na3 Nf6 4. Nb1 Ng8 5. Na3 Nf6 6. Nb1 Ng8"
     },
     {
       "id": "draw-06-3",
       "moveCount": 6,
-      "plies": 8,
+      "plies": 12,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nc3 Nh6 2. Nb1 Ng8 3. Nc3 Nh6 4. Nb1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (12 plies), knight shuffle",
+      "pgn": "1. c3 c6 2. b3 b6 3. Nf3 Nh6 4. Ng1 Ng8 5. Nf3 Nh6 6. Ng1 Ng8"
     },
     {
       "id": "white-win-07-1",
       "moveCount": 7,
-      "plies": 7,
+      "plies": 13,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. h3 h6 2. e3 f5 3. Qh5+ g6 4. Qxg6#"
+      "description": "White checkmates on its move 7 (13 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 a6 4. b3 h6 5. a3 f6 6. h3 g5 7. Qh5#"
     },
     {
       "id": "white-win-07-2",
       "moveCount": 7,
-      "plies": 7,
+      "plies": 13,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. e4 h6 2. e5 f5 3. Qh5+ g6 4. Qxg6#"
+      "description": "White checkmates on its move 7 (13 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 Nb8 4. b3 b6 5. h4 g5 6. Ra2 f5 7. Qh5#"
     },
     {
       "id": "white-win-07-3",
       "moveCount": 7,
-      "plies": 7,
+      "plies": 13,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 4 moves (7 plies)",
-      "pgn": "1. e3 Na6 2. Bxa6 g5 3. Bxb7 f6 4. Qh5#"
+      "description": "White checkmates on its move 7 (13 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Nc3 c6 4. h3 Bb7 5. Bc4 Ra7 6. Qh5 h6 7. Qxf7#"
     },
     {
       "id": "black-mate-07-1",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. a3 e5 2. h3 Bxa3 3. g4 Bxb2 4. f3 Qh4#"
+      "description": "Black checkmates in reply to White's move 7 (14 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. Ra2 c6 5. c4 h6 6. f3 a5 7. g4 Qh4#"
     },
     {
       "id": "black-mate-07-2",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. h4 a6 2. f4 e6 3. Na3 Qxh4+ 4. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 7 (14 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. Nb1 a6 5. Ra2 Nb8 6. f4 b6 7. g4 Qh4#"
     },
     {
       "id": "black-mate-07-3",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. e4 Nh6 2. g4 Nxg4 3. Ne2 Nxh2 4. c3 Nf3#"
+      "description": "Black checkmates in reply to White's move 7 (14 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. c4 e6 5. Nc2 Bb7 6. g4 h6 7. f3 Qh4#"
     },
     {
       "id": "draw-07-1",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nh3 Nf6 2. Ng1 Ng8 3. Nh3 Nf6 4. Ng1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (14 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. d3 d6 3. c3 c6 4. Na3 Na6 5. Nb1 Nb8 6. Na3 Na6 7. Nb1 Nb8"
     },
     {
       "id": "draw-07-2",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nh3 Na6 2. Ng1 Nb8 3. Nh3 Na6 4. Ng1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (14 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. c3 b6 3. b3 g6 4. Nf3 Nc6 5. Ng1 Nb8 6. Nf3 Nc6 7. Ng1 Nb8"
     },
     {
       "id": "draw-07-3",
       "moveCount": 7,
-      "plies": 8,
+      "plies": 14,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nh3 Nc6 2. Ng1 Nb8 3. Nh3 Nc6 4. Ng1 Nb8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (14 plies), knight shuffle",
+      "pgn": "1. b3 c6 2. g3 b6 3. a3 g6 4. Nc3 Na6 5. Nb1 Nb8 6. Nc3 Na6 7. Nb1 Nb8"
     },
     {
       "id": "white-win-08-1",
       "moveCount": 8,
-      "plies": 9,
+      "plies": 15,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. g4 h5 2. gxh5 Rxh5 3. e4 f6 4. Qxh5+ g6 5. Qxg6#"
+      "description": "White checkmates on its move 8 (15 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 a6 4. b3 h6 5. a3 c5 6. h3 f6 7. a4 g5 8. Qh5#"
     },
     {
       "id": "white-win-08-2",
       "moveCount": 8,
-      "plies": 9,
+      "plies": 15,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. h4 a6 2. a3 h5 3. e4 f5 4. Qxh5+ g6 5. Qxg6#"
+      "description": "White checkmates on its move 8 (15 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 Nb8 4. b3 b6 5. h4 Bb7 6. Ra2 g5 7. Nb1 f5 8. Qh5#"
     },
     {
       "id": "white-win-08-3",
       "moveCount": 8,
-      "plies": 9,
+      "plies": 15,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. h3 Nc6 2. Na3 g5 3. Rh2 f5 4. e3 Na5 5. Qh5#"
+      "description": "White checkmates on its move 8 (15 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Nc3 c6 4. h3 Bb7 5. b3 Ra7 6. Bc4 h6 7. Qh5 a5 8. Qxf7#"
     },
     {
       "id": "black-mate-08-1",
       "moveCount": 8,
-      "plies": 8,
+      "plies": 16,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. c3 e5 2. h3 Qe7 3. f4 Qh4+ 4. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 8 (16 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. Ra2 c6 5. c4 h6 6. b4 a5 7. f3 b5 8. g4 Qh4#"
     },
     {
       "id": "black-mate-08-2",
       "moveCount": 8,
-      "plies": 8,
+      "plies": 16,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. b3 Nh6 2. f4 e6 3. h3 Qh4+ 4. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 8 (16 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. Nb1 a6 5. Ra2 Nb8 6. c3 b6 7. f4 Bb7 8. g4 Qh4#"
     },
     {
       "id": "black-mate-08-3",
       "moveCount": 8,
-      "plies": 8,
+      "plies": 16,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 4 moves (8 plies)",
-      "pgn": "1. f4 a5 2. Nh3 a4 3. Ng1 e6 4. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 8 (16 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. c4 e6 5. Nc2 Bb7 6. Rb1 h6 7. g4 a5 8. f3 Qh4#"
     },
     {
       "id": "draw-08-1",
       "moveCount": 8,
-      "plies": 8,
+      "plies": 16,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 4 moves (8 plies) \u2014 knight shuffle",
-      "pgn": "1. Nh3 Nh6 2. Ng1 Ng8 3. Nh3 Nh6 4. Ng1 Ng8"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (16 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. d3 d6 3. c3 c6 4. b3 b6 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8"
     },
     {
       "id": "draw-08-2",
       "moveCount": 8,
-      "plies": 9,
+      "plies": 16,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (9 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (16 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. b3 c6 3. g3 b6 4. a3 g6 5. Nc3 Nh6 6. Nb1 Ng8 7. Nc3 Nh6 8. Nb1 Ng8"
     },
     {
       "id": "draw-08-3",
       "moveCount": 8,
-      "plies": 9,
+      "plies": 16,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (9 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Na6 2. Ng1 Nb8 3. Nf3 Na6 4. Ng1 Nb8 5. Nf3"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (16 plies), knight shuffle",
+      "pgn": "1. c3 c6 2. b3 b6 3. g3 g6 4. a3 a6 5. Nh3 Nf6 6. Ng1 Ng8 7. Nh3 Nf6 8. Ng1 Ng8"
     },
     {
       "id": "white-win-09-1",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 17,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. e3 b6 2. c3 h6 3. Ba6 f6 4. Qh5+ g6 5. Qxg6#"
+      "description": "White checkmates on its move 9 (17 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 a6 4. b3 h6 5. a3 c5 6. h3 b5 7. a4 f6 8. b4 g5 9. Qh5#"
     },
     {
       "id": "white-win-09-2",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 17,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. Nf3 c5 2. e4 h5 3. Ne5 b6 4. Qxh5 c4 5. Qxf7#"
+      "description": "White checkmates on its move 9 (17 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 Nb8 4. b3 b6 5. h4 Bb7 6. Ra2 Ra7 7. Nb1 g5 8. c3 f5 9. Qh5#"
     },
     {
       "id": "white-win-09-3",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 17,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 5 moves (9 plies)",
-      "pgn": "1. d3 g6 2. e3 g5 3. Nf3 f6 4. Nxg5 a5 5. Qh5#"
+      "description": "White checkmates on its move 9 (17 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Nc3 c6 4. h3 Bb7 5. b3 Ra7 6. h4 h6 7. Bc4 a5 8. Qh5 c5 9. Qxf7#"
     },
     {
       "id": "black-mate-09-1",
       "moveCount": 9,
-      "plies": 10,
+      "plies": 18,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. Nc3 e5 2. b4 Bxb4 3. h3 Bxc3 4. f4 Qh4+ 5. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 9 (18 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. Ra2 c6 5. c4 h6 6. b4 a5 7. a4 b5 8. f3 c5 9. g4 Qh4#"
     },
     {
       "id": "black-mate-09-2",
       "moveCount": 9,
-      "plies": 10,
+      "plies": 18,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. a4 b5 2. h3 bxa4 3. Ra2 e5 4. f3 Qh4+ 5. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 9 (18 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. Nb1 a6 5. Ra2 Nb8 6. c3 b6 7. Bb2 Bb7 8. f4 Ra7 9. g4 Qh4#"
     },
     {
       "id": "black-mate-09-3",
       "moveCount": 9,
-      "plies": 10,
+      "plies": 18,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. f4 f6 2. h4 f5 3. Nc3 e6 4. b3 Qxh4+ 5. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 9 (18 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. c4 e6 5. Nc2 Bb7 6. Rb1 h6 7. Bb2 a5 8. g4 c5 9. f3 Qh4#"
     },
     {
       "id": "draw-09-1",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 18,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (9 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nc6 2. Ng1 Nb8 3. Nf3 Nc6 4. Ng1 Nb8 5. Nf3"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (18 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. d3 d6 3. b3 b6 4. g3 g6 5. a3 a6 6. Nc3 Nc6 7. Nb1 Nb8 8. Nc3 Nc6 9. Nb1 Nb8"
     },
     {
       "id": "draw-09-2",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 18,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (9 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nh6 2. Ng1 Ng8 3. Nf3 Nh6 4. Ng1 Ng8 5. Nf3"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (18 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. c3 c6 3. b3 b6 4. g3 g6 5. a3 h6 6. Nh3 Na6 7. Ng1 Nb8 8. Nh3 Na6 9. Ng1 Nb8"
     },
     {
       "id": "draw-09-3",
       "moveCount": 9,
-      "plies": 9,
+      "plies": 18,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (9 plies) \u2014 knight shuffle",
-      "pgn": "1. Na3 Nf6 2. Nb1 Ng8 3. Na3 Nf6 4. Nb1 Ng8 5. Na3"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (18 plies), knight shuffle",
+      "pgn": "1. c3 b6 2. b3 g6 3. g3 a6 4. h3 h6 5. f3 f6 6. Na3 Nc6 7. Nb1 Nb8 8. Na3 Nc6 9. Nb1 Nb8"
     },
     {
       "id": "white-win-10-1",
       "moveCount": 10,
-      "plies": 11,
+      "plies": 19,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 6 moves (11 plies)",
-      "pgn": "1. g3 Nh6 2. e4 c5 3. g4 f5 4. exf5 Nxg4 5. Qxg4 h6 6. Qg6#"
+      "description": "White checkmates on its move 10 (19 plies), reverse Fool's mate",
+      "pgn": "1. e4 c6 2. d3 b6 3. c3 a6 4. b3 h6 5. a3 c5 6. h3 b5 7. a4 a5 8. b4 f6 9. c4 g5 10. Qh5#"
     },
     {
       "id": "white-win-10-2",
       "moveCount": 10,
-      "plies": 11,
+      "plies": 19,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 6 moves (11 plies)",
-      "pgn": "1. d4 c5 2. dxc5 d6 3. cxd6 Nd7 4. dxe7 Nc5 5. exf8=Q+ Kxf8 6. Qxd8#"
+      "description": "White checkmates on its move 10 (19 plies), reverse Fool's mate",
+      "pgn": "1. e3 Nc6 2. Nc3 a6 3. a3 Nb8 4. b3 b6 5. h4 Bb7 6. Ra2 Ra7 7. Nb1 h6 8. c3 g5 9. d3 f5 10. Qh5#"
     },
     {
       "id": "white-win-10-3",
       "moveCount": 10,
-      "plies": 11,
+      "plies": 19,
       "outcome": "white_win",
-      "description": "White delivers checkmate in 6 moves (11 plies)",
-      "pgn": "1. h3 Nc6 2. Nf3 g6 3. e3 Nd4 4. exd4 g5 5. Nxg5 f5 6. Qh5#"
+      "description": "White checkmates on its move 10 (19 plies), Scholar's mate",
+      "pgn": "1. e4 a6 2. a3 b6 3. Nc3 c6 4. h3 Bb7 5. b3 Ra7 6. h4 h6 7. a4 a5 8. Bc4 c5 9. Qh5 Ra8 10. Qxf7#"
     },
     {
       "id": "black-mate-10-1",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. h4 h5 2. Nc3 f5 3. f3 e6 4. a4 Qxh4+ 5. g3 Qxg3#"
+      "description": "Black checkmates in reply to White's move 10 (20 plies), Fool's mate",
+      "pgn": "1. c3 e5 2. b3 a6 3. a3 b6 4. Ra2 c6 5. c4 h6 6. b4 a5 7. a4 b5 8. Bb2 c5 9. f3 Bb7 10. g4 Qh4#"
     },
     {
       "id": "black-mate-10-2",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. Nf3 d5 2. Ng5 Qd7 3. e3 Qa4 4. Ke2 Qg4+ 5. Kd3 Qc4#"
+      "description": "Black checkmates in reply to White's move 10 (20 plies), Fool's mate",
+      "pgn": "1. Nc3 e6 2. a3 Nc6 3. b3 h6 4. Nb1 a6 5. Ra2 Nb8 6. c3 b6 7. Bb2 Bb7 8. Ra1 Ra7 9. f4 h5 10. g4 Qh4#"
     },
     {
       "id": "black-mate-10-3",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "black_mate",
-      "description": "Black delivers checkmate in 5 moves (10 plies)",
-      "pgn": "1. Na3 b6 2. g3 Na6 3. Nb1 e6 4. f3 Nb8 5. g4 Qh4#"
+      "description": "Black checkmates in reply to White's move 10 (20 plies), Fool's mate",
+      "pgn": "1. a4 c6 2. b3 a6 3. Na3 b5 4. c4 e6 5. Nc2 Bb7 6. Rb1 h6 7. Bb2 a5 8. Ra1 c5 9. g4 Nc6 10. f3 Qh4#"
     },
     {
       "id": "draw-10-1",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (10 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (20 plies), knight shuffle",
+      "pgn": "1. e3 e6 2. d3 d6 3. c3 c6 4. b3 b6 5. g3 g6 6. a3 a6 7. Nh3 Nh6 8. Ng1 Ng8 9. Nh3 Nh6 10. Ng1 Ng8"
     },
     {
       "id": "draw-10-2",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (10 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Na6 2. Ng1 Nb8 3. Nf3 Na6 4. Ng1 Nb8 5. Nf3 Na6"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (20 plies), knight shuffle",
+      "pgn": "1. d3 d6 2. c3 c6 3. b3 b6 4. g3 g6 5. h3 a6 6. f3 h6 7. Na3 Nf6 8. Nb1 Ng8 9. Na3 Nf6 10. Nb1 Ng8"
     },
     {
       "id": "draw-10-3",
       "moveCount": 10,
-      "plies": 10,
+      "plies": 20,
       "outcome": "draw",
-      "description": "Draw by threefold repetition after 5 moves (10 plies) \u2014 knight shuffle",
-      "pgn": "1. Nf3 Nc6 2. Ng1 Nb8 3. Nf3 Nc6 4. Ng1 Nb8 5. Nf3 Nc6"
+      "description": "Draw by threefold repetition on Black's reply to White's last move (20 plies), knight shuffle",
+      "pgn": "1. c3 c6 2. b3 b6 3. g3 g6 4. a3 a6 5. h3 f6 6. e3 e6 7. Nf3 Nh6 8. Ng1 Ng8 9. Nf3 Nh6 10. Ng1 Ng8"
     }
   ]
 }
