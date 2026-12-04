@@ -66,9 +66,50 @@ function mapCiStatus(state: string | undefined): CommitCiStatus {
   }
 }
 
-function mapOutcomeSignal(state: string | undefined): PrOutcomeSignal {
-  if (state === "success") return "passing";
-  if (state === "failure" || state === "error") return "failing";
+/**
+ * One commit's CI result from both places GitHub reports CI:
+ *   - legacy commit statuses (`repos.getCombinedStatusForRef`), and
+ *   - check runs (`checks.listForRef`), where GitHub Actions reports.
+ * Many repos (e.g. vercel/next.js) only use Actions, so reading statuses
+ * alone made every commit look like "no CI" and hid real failures.
+ *
+ * failure  → any status or check run failed (failure, error, timed_out)
+ * pending  → otherwise, anything still running
+ * success  → otherwise, everything reported passed (skipped/neutral count)
+ * unknown  → nothing reported, or only results that are neither (e.g. cancelled)
+ */
+export function combineCiStatus(
+  legacy: { state?: string | null; total_count?: number },
+  runs: ReadonlyArray<{ status?: string | null; conclusion?: string | null }>
+): CommitCiStatus {
+  const results: CommitCiStatus[] = [];
+  // GitHub reports "pending" for a commit with no statuses at all; that
+  // means no CI used statuses, not that something is still running.
+  if (legacy.total_count !== 0) results.push(mapCiStatus(legacy.state ?? undefined));
+  for (const run of runs) {
+    if (run.status !== "completed") results.push("pending");
+    else if (run.conclusion === "failure" || run.conclusion === "timed_out") results.push("failure");
+    else if (["success", "skipped", "neutral"].includes(run.conclusion ?? "")) results.push("success");
+    else results.push("unknown");
+  }
+  if (results.includes("failure")) return "failure";
+  if (results.includes("pending")) return "pending";
+  if (results.length > 0 && results.every((r) => r === "success")) return "success";
+  return "unknown";
+}
+
+/** Fetches both CI sources for one commit and combines them. */
+async function fetchCommitCi(owner: string, repo: string, sha: string): Promise<CommitCiStatus> {
+  const [{ data: legacy }, { data: checks }] = await Promise.all([
+    octokit.repos.getCombinedStatusForRef({ owner, repo, ref: sha }),
+    octokit.checks.listForRef({ owner, repo, ref: sha, per_page: 100 }),
+  ]);
+  return combineCiStatus(legacy, checks.check_runs);
+}
+
+function ciToOutcome(ci: CommitCiStatus): PrOutcomeSignal {
+  if (ci === "success") return "passing";
+  if (ci === "failure") return "failing";
   return "unresolved";
 }
 
@@ -177,15 +218,11 @@ export async function fetchPR(
       TTL_COMMIT_DATA
     );
 
-    // Gap #1: cache CI status by SHA — short TTL since CI can still change
-    const status = await cached(
-      `ci:${owner}:${repo}:${c.sha}`,
-      async () => {
-        const { data } = await octokit.repos.getCombinedStatusForRef({
-          owner, repo, ref: c.sha,
-        });
-        return data;
-      },
+    // Gap #1: cache CI status by SHA — short TTL since CI can still change.
+    // v2: statuses + check runs combined (see combineCiStatus).
+    const ciStatus = await cached(
+      `ci:v2:${owner}:${repo}:${c.sha}`,
+      () => fetchCommitCi(owner, repo, c.sha),
       TTL_CI_STATUS
     );
 
@@ -257,9 +294,7 @@ export async function fetchPR(
       authorLogin: c.author?.login ?? null,
       authorName: c.commit.author?.name ?? null,
       authoredAt: c.commit.author?.date ?? new Date().toISOString(),
-      // GitHub reports "pending" for a commit with no statuses at all; that
-      // means no CI ran, not that it's still running.
-      ciStatus: status.total_count === 0 ? "unknown" : mapCiStatus(status.state),
+      ciStatus,
       files: normalizedFiles,
       additions: detail.stats?.additions ?? 0,
       deletions: detail.stats?.deletions ?? 0,
@@ -301,30 +336,16 @@ export async function fetchPR(
   }));
 
   // ── 7. Head CI (for outcome signal) ──────────────────────────────────────
-  // Try the legacy Statuses API first, then fall back to the Checks API
-  // (GitHub Actions) when no legacy status was reported.
-  const { data: headStatus } = await octokit.repos.getCombinedStatusForRef({
-    owner, repo, ref: pr.head.sha,
-  });
-
-  let outcomeSignal = mapOutcomeSignal(headStatus.state);
-
-  if (outcomeSignal === "unresolved") {
-    const { data: checks } = await octokit.checks.listForRef({
-      owner, repo, ref: pr.head.sha, per_page: 100,
-    });
-    const runs = checks.check_runs;
-    if (runs.length > 0) {
-      const allSuccess = runs.every(
-        (r) => r.conclusion === "success" || r.conclusion === "skipped"
-      );
-      const anyFailure = runs.some(
-        (r) => r.conclusion === "failure" || r.conclusion === "timed_out"
-      );
-      if (allSuccess) outcomeSignal = "passing";
-      else if (anyFailure) outcomeSignal = "failing";
-    }
-  }
+  // Same rule as each commit's grade (statuses + check runs), so the ending
+  // and the grades never disagree about CI. Usually a cache hit: the head is
+  // normally the last commit fetched above.
+  const outcomeSignal = ciToOutcome(
+    await cached(
+      `ci:v2:${owner}:${repo}:${pr.head.sha}`,
+      () => fetchCommitCi(owner, repo, pr.head.sha),
+      TTL_CI_STATUS
+    )
+  );
 
   // ── 8. Group into moves ───────────────────────────────────────────────────
   const moves = groupCommits(normalizedCommits);

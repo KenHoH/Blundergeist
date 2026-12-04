@@ -29,54 +29,60 @@ vi.mock("./client", () => ({
   },
 }));
 
+/** Fake GitHub: an open PR with 3 one-file commits, CI passing. */
+function setupDefaultMocks() {
+  vi.clearAllMocks();
+  pullsGetMock.mockResolvedValue({
+    data: {
+      state: "open",
+      merged_at: null,
+      title: "Test PR",
+      head: { sha: "head123" },
+    },
+  });
+  paginateMock
+    .mockResolvedValueOnce([
+      {
+        sha: "sha1",
+        commit: { message: "feat: first", author: { date: "2026-01-01T00:00:00Z" } },
+        author: { login: "alice" },
+        stats: { total: 4 },
+      },
+      {
+        sha: "sha2",
+        commit: { message: "fix: second", author: { date: "2026-01-01T01:00:00Z" } },
+        author: { login: "alice" },
+        stats: { total: 2 },
+      },
+      {
+        sha: "sha3",
+        commit: { message: "test: third", author: { date: "2026-01-01T02:00:00Z" } },
+        author: { login: "alice" },
+        stats: { total: 2 },
+      },
+    ])
+    .mockResolvedValueOnce([]);
+  getCombinedStatusForRefMock.mockResolvedValue({ data: { state: "success" } });
+  checksListForRefMock.mockResolvedValue({ data: { check_runs: [] } });
+  getCommitMock.mockResolvedValue({
+    data: {
+      stats: { additions: 2, deletions: 1 },
+      files: [
+        {
+          filename: "src/auth.ts",
+          status: "modified",
+          additions: 2,
+          deletions: 1,
+          patch: "@@ -1,2 +1,3 @@\n-const a = 1;\n+const a = 2;\n+const b = 3;",
+        },
+      ],
+    },
+  });
+}
+
 describe("fetchPR", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    pullsGetMock.mockResolvedValue({
-      data: {
-        state: "open",
-        merged_at: null,
-        title: "Test PR",
-        head: { sha: "head123" },
-      },
-    });
-    paginateMock
-      .mockResolvedValueOnce([
-        {
-          sha: "sha1",
-          commit: { message: "feat: first", author: { date: "2026-01-01T00:00:00Z" } },
-          author: { login: "alice" },
-          stats: { total: 4 },
-        },
-        {
-          sha: "sha2",
-          commit: { message: "fix: second", author: { date: "2026-01-01T01:00:00Z" } },
-          author: { login: "alice" },
-          stats: { total: 2 },
-        },
-        {
-          sha: "sha3",
-          commit: { message: "test: third", author: { date: "2026-01-01T02:00:00Z" } },
-          author: { login: "alice" },
-          stats: { total: 2 },
-        },
-      ])
-      .mockResolvedValueOnce([]);
-    getCombinedStatusForRefMock.mockResolvedValue({ data: { state: "success" } });
-    getCommitMock.mockResolvedValue({
-      data: {
-        stats: { additions: 2, deletions: 1 },
-        files: [
-          {
-            filename: "src/auth.ts",
-            status: "modified",
-            additions: 2,
-            deletions: 1,
-            patch: "@@ -1,2 +1,3 @@\n-const a = 1;\n+const a = 2;\n+const b = 3;",
-          },
-        ],
-      },
-    });
+    setupDefaultMocks();
   });
 
   it("fetches commit JSON without v3.diff Accept header and populates combinedDiff", async () => {
@@ -115,6 +121,97 @@ describe("fetchPR", () => {
     expect(pr.totalCommits).toBe(1);
     expect(getCommitMock).toHaveBeenCalledTimes(1);
     expect(getCommitMock.mock.calls[0][0]).toMatchObject({ ref: "sha1" });
+  });
+});
+
+describe("fetchPR: CI per commit reads GitHub Actions check runs too", () => {
+  // Like vercel/next.js: no legacy commit statuses at all, CI runs on Actions.
+  const noLegacyStatuses = { data: { state: "pending", total_count: 0, statuses: [] } };
+  const runs = (...conclusions: Array<string | null>) => ({
+    data: {
+      check_runs: conclusions.map((conclusion) => ({
+        status: conclusion === null ? "in_progress" : "completed",
+        conclusion,
+      })),
+    },
+  });
+
+  beforeEach(() => {
+    setupDefaultMocks();
+    getCombinedStatusForRefMock.mockResolvedValue(noLegacyStatuses);
+  });
+
+  it("grades a commit whose Actions checks failed as a CI failure", async () => {
+    checksListForRefMock.mockImplementation(async ({ ref }: { ref: string }) =>
+      ref === "sha2" ? runs("success", "failure") : runs("success", "skipped")
+    );
+    const { fetchPR } = await import("./fetch-pr");
+
+    const pr = await fetchPR("acme", "repo", 42);
+
+    expect(pr.moves.map((m) => m.anyCommitFailedCi)).toEqual([false, true, false]);
+    expect(pr.moves.map((m) => m.commits[0].ciStatus)).toEqual(["success", "failure", "success"]);
+  });
+
+  it("caches each commit's combined CI result under a new key", async () => {
+    const { fetchPR } = await import("./fetch-pr");
+    await fetchPR("acme", "repo", 42);
+    expect(cachedMock).toHaveBeenCalledWith("ci:v2:acme:repo:sha1", expect.any(Function), expect.any(Number));
+  });
+
+  it("uses the same rule for the PR outcome: a failing check on the head fails the PR", async () => {
+    // Legacy statuses say success, but an Actions check on the head failed.
+    getCombinedStatusForRefMock.mockResolvedValue({ data: { state: "success", total_count: 1 } });
+    checksListForRefMock.mockImplementation(async ({ ref }: { ref: string }) =>
+      ref === "head123" ? runs("failure") : runs("success")
+    );
+    const { fetchPR } = await import("./fetch-pr");
+
+    const pr = await fetchPR("acme", "repo", 42);
+
+    expect(pr.outcomeSignal).toBe("failing");
+  });
+});
+
+describe("combineCiStatus", () => {
+  const legacy = (state: string, total_count: number) => ({ state, total_count });
+  const run = (conclusion: string | null) => ({
+    status: conclusion === null ? "in_progress" : "completed",
+    conclusion,
+  });
+
+  it("is failure when any check run failed or timed out, even with no legacy statuses", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("pending", 0), [run("success"), run("failure")])).toBe("failure");
+    expect(combineCiStatus(legacy("pending", 0), [run("timed_out")])).toBe("failure");
+  });
+
+  it("is failure when legacy statuses failed, even if every check run passed", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("failure", 2), [run("success")])).toBe("failure");
+    expect(combineCiStatus(legacy("error", 1), [])).toBe("failure");
+  });
+
+  it("is pending while a check run is still running and nothing failed", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("pending", 0), [run("success"), run(null)])).toBe("pending");
+  });
+
+  it("is success when every reported result passed (skipped and neutral count as passed)", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("pending", 0), [run("success"), run("skipped"), run("neutral")])).toBe("success");
+    expect(combineCiStatus(legacy("success", 3), [])).toBe("success");
+    expect(combineCiStatus(legacy("success", 1), [run("success")])).toBe("success");
+  });
+
+  it("is unknown when no CI reported anything", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("pending", 0), [])).toBe("unknown");
+  });
+
+  it("is unknown when the only results are neither passed nor failed (e.g. cancelled)", async () => {
+    const { combineCiStatus } = await import("./fetch-pr");
+    expect(combineCiStatus(legacy("pending", 0), [run("cancelled")])).toBe("unknown");
   });
 });
 
