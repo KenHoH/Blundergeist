@@ -5,68 +5,10 @@ import { ChessBoard } from "./chess-board";
 import { EvalBar } from "./eval-bar";
 import { MoveBadge } from "./best-move-card";
 import { useBoardTheme } from "@/hooks/use-board-theme";
-import { MoveLabel } from "@/types/review";
-
-interface PreviewStep {
-  commitNumber: number;
-  sha: string;
-  message: string;
-  label: MoveLabel;
-  evalScore: number;
-  fen: string;
-  from: string;
-  to: string;
-  note: string;
-}
-
-const TOTAL_COMMITS = 8;
-
-const PREVIEW_STEPS: PreviewStep[] = [
-  {
-    commitNumber: 1,
-    sha: "e4a1b02",
-    message: "feat: setup auth middleware & schemas",
-    label: "Best",
-    evalScore: 0.4,
-    fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
-    from: "e2",
-    to: "e4",
-    note: "Isolated middleware, fully tested",
-  },
-  {
-    commitNumber: 5,
-    sha: "c7d2e8b",
-    message: "perf: multi-tenant redis session cache",
-    label: "Brilliant",
-    evalScore: 2.4,
-    fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
-    from: "f1",
-    to: "c4",
-    note: "85% lower lookup latency",
-  },
-  {
-    commitNumber: 6,
-    sha: "1e8f3b4",
-    message: "chore: add bypass header for local tests",
-    label: "Inaccuracy",
-    evalScore: 1.2,
-    fen: "r1bqkbnr/ppp2ppp/2np4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
-    from: "d7",
-    to: "d6",
-    note: "Bypass header lacks a NODE_ENV check",
-  },
-  {
-    commitNumber: 8,
-    sha: "5d2a1f0",
-    message: "merge: skip smoke test CI on main",
-    label: "Blunder",
-    evalScore: -2.5,
-    fen: "r1bq1bnr/ppp2kpp/2np4/4p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQ - 0 5",
-    from: "e8",
-    to: "f7",
-    note: "Skipped CI lets a broken build reach main",
-  },
-];
+import {
+  PREVIEW_STEPS,
+  TOTAL_COMMITS,
+} from "./hero-preview-steps";
 
 const STEP_MS = 2800;
 const EVAL_BAR_SPACE = 44; // eval bar (32px) + gap

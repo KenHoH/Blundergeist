@@ -14,11 +14,18 @@
       "evalScore": 0.4,
       "reason": "Clean, isolated token validation middleware with 100% test coverage.",
       "codeSnippet": "@@ src/middleware/auth.ts\n+ export interface SessionSchema {\n+   tenantId: string;\n+   expiresAt: number;\n+ }\n+ export function validateSession(token: string): boolean { return Boolean(token); }",
-      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       "san": "e4",
       "fromSquare": "e2",
       "toSquare": "e4",
-      "soundType": "move"
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "san": "c6",
+        "fromSquare": "c7",
+        "toSquare": "c6",
+        "soundType": "move"
+      }
     },
     {
       "index": 1,
@@ -28,11 +35,18 @@
       "evalScore": 0.3,
       "reason": "Standard route handlers following RESTful error conventions.",
       "codeSnippet": "@@ src/routes/oauth.ts\n+ router.get('/oauth/callback', async (req, res) => {\n+   const code = String(req.query.code || '');\n+   return res.json({ ok: Boolean(code) });\n+ });",
-      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
-      "san": "e5",
-      "fromSquare": "e7",
-      "toSquare": "e5",
-      "soundType": "move"
+      "fen": "rnbqkbnr/pp1ppppp/2p5/8/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+      "san": "d3",
+      "fromSquare": "d2",
+      "toSquare": "d3",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/p2ppppp/1pp5/8/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+        "san": "b6",
+        "fromSquare": "b7",
+        "toSquare": "b6",
+        "soundType": "move"
+      }
     },
     {
       "index": 2,
@@ -42,11 +56,18 @@
       "evalScore": 0.8,
       "reason": "Protects against session hijacking with automatic token invalidation.",
       "codeSnippet": "@@ src/services/session.ts\n- const nextId = Math.random().toString(36);\n+ const nextId = crypto.randomUUID();\n+ await revokePreviousSession(userId);",
-      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
-      "san": "Nf3",
-      "fromSquare": "g1",
-      "toSquare": "f3",
-      "soundType": "move"
+      "fen": "rnbqkbnr/p2ppppp/1pp5/8/4P3/2PP4/PP3PPP/RNBQKBNR b KQkq - 0 3",
+      "san": "c3",
+      "fromSquare": "c2",
+      "toSquare": "c3",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/3ppppp/ppp5/8/4P3/2PP4/PP3PPP/RNBQKBNR w KQkq - 0 4",
+        "san": "a6",
+        "fromSquare": "a7",
+        "toSquare": "a6",
+        "soundType": "move"
+      }
     },
     {
       "index": 3,
@@ -56,11 +77,18 @@
       "evalScore": 0.7,
       "reason": "Simulates race conditions during simultaneous token refreshes.",
       "codeSnippet": "@@ test/oauth-concurrency.test.ts\n+ it('handles parallel refresh calls', async () => {\n+   const results = await Promise.all([refresh(), refresh()]);\n+   expect(results.every(Boolean)).toBe(true);\n+ });",
-      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
-      "san": "Nc6",
-      "fromSquare": "b8",
-      "toSquare": "c6",
-      "soundType": "move"
+      "fen": "rnbqkbnr/3ppppp/ppp5/8/4P3/1PPP4/P4PPP/RNBQKBNR b KQkq - 0 4",
+      "san": "b3",
+      "fromSquare": "b2",
+      "toSquare": "b3",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/3pppp1/ppp4p/8/4P3/1PPP4/P4PPP/RNBQKBNR w KQkq - 0 5",
+        "san": "h6",
+        "fromSquare": "h7",
+        "toSquare": "h6",
+        "soundType": "move"
+      }
     },
     {
       "index": 4,
@@ -70,11 +98,18 @@
       "evalScore": 2.4,
       "reason": "Reduces authentication lookup latency by 85% with zero DB lock contention.",
       "codeSnippet": "@@ src/cache/session-store.ts\n- return db.sessions.findUnique({ where: { id } });\n+ const cached = await redis.get(`sess:${id}`);\n+ if (cached) return JSON.parse(cached);",
-      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
-      "san": "Bc4",
-      "fromSquare": "f1",
-      "toSquare": "c4",
-      "soundType": "move"
+      "fen": "rnbqkbnr/3pppp1/ppp4p/8/4P3/PPPP4/5PPP/RNBQKBNR b KQkq - 0 5",
+      "san": "a3",
+      "fromSquare": "a2",
+      "toSquare": "a3",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/3pppp1/pp5p/2p5/4P3/PPPP4/5PPP/RNBQKBNR w KQkq - 0 6",
+        "san": "c5",
+        "fromSquare": "c6",
+        "toSquare": "c5",
+        "soundType": "move"
+      }
     },
     {
       "index": 5,
@@ -85,11 +120,18 @@
       "reason": "Accidentally exposes bypass header without strict environment check.",
       "bestMove": "Guard bypass with process.env.NODE_ENV === 'test'",
       "codeSnippet": "- const skipAuth = req.headers['x-test-bypass'] === 'true';\n+ const skipAuth = process.env.NODE_ENV === 'test' && req.headers['x-test-bypass'] === 'true';",
-      "fen": "r1bqkbnr/ppp2ppp/2np4/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
-      "san": "d6",
-      "fromSquare": "d7",
-      "toSquare": "d6",
-      "soundType": "move"
+      "fen": "rnbqkbnr/3pppp1/pp5p/2p5/4P3/PPPP3P/5PP1/RNBQKBNR b KQkq - 0 6",
+      "san": "h3",
+      "fromSquare": "h2",
+      "toSquare": "h3",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/3pp1p1/pp3p1p/2p5/4P3/PPPP3P/5PP1/RNBQKBNR w KQkq - 0 7",
+        "san": "f6",
+        "fromSquare": "f7",
+        "toSquare": "f6",
+        "soundType": "move"
+      }
     },
     {
       "index": 6,
@@ -99,11 +141,18 @@
       "evalScore": 4.5,
       "reason": "Rapid triage and remediation of bypass vulnerability.",
       "codeSnippet": "@@ src/middleware/auth.ts\n- const skipAuth = req.headers['x-test-bypass'] === 'true';\n+ const sig = req.headers['x-hmac-sig'];\n+ verifyHmacSignature(sig, process.env.HMAC_SECRET);",
-      "fen": "r1bqkbnr/ppp2Bpp/2np4/4p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4",
-      "san": "Bxf7+",
-      "fromSquare": "c4",
-      "toSquare": "f7",
-      "soundType": "check"
+      "fen": "rnbqkbnr/3pp1p1/pp3p1p/2p5/P3P3/1PPP3P/5PP1/RNBQKBNR b KQkq - 0 7",
+      "san": "a4",
+      "fromSquare": "a3",
+      "toSquare": "a4",
+      "soundType": "move",
+      "reply": {
+        "fen": "rnbqkbnr/3pp3/pp3p1p/2p3p1/P3P3/1PPP3P/5PP1/RNBQKBNR w KQkq - 0 8",
+        "san": "g5",
+        "fromSquare": "g7",
+        "toSquare": "g5",
+        "soundType": "move"
+      }
     },
     {
       "index": 7,
@@ -114,11 +163,12 @@
       "reason": "Bypassed CI checks on main branch causing downstream service crash.",
       "bestMove": "Require strict status checks before merging branch",
       "codeSnippet": "- allow_auto_merge: true\n+ allow_auto_merge: false\n+ required_status_checks:\n+   - ci/build\n+   - ci/integration-tests",
-      "fen": "r1bq1bnr/ppp2kpp/2np4/4p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQ - 0 5",
-      "san": "Kxf7",
-      "fromSquare": "e8",
-      "toSquare": "f7",
+      "fen": "rnbqkbnr/3pp3/pp3p1p/2p3pQ/P3P3/1PPP3P/5PP1/RNB1KBNR b KQkq - 1 8",
+      "san": "Qh5#",
+      "fromSquare": "d1",
+      "toSquare": "h5",
       "soundType": "blunder"
     }
-  ]
+  ],
+  "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 }
