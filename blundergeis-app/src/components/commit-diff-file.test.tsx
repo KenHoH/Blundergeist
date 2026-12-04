@@ -77,11 +77,11 @@ describe("FileDiffSection", () => {
     const cells = change.querySelectorAll(":scope > *");
     expect(cells.length).toBe(4);
     expect(cells[0].textContent).toBe("2");
-    expect(cells[1].className).toContain("bg-del-bg");
+    expect(cells[1].className).toContain("bg-rose-950/40");
     expect(cells[2].textContent).toBe("2");
-    expect(cells[3].className).toContain("bg-add-bg");
+    expect(cells[3].className).toContain("bg-emerald-950/40");
     const addition = rows.find((r) => r.dataset.diffRow === "addition")!;
-    expect(addition.querySelectorAll(":scope > *")[1].className).toContain("bg-surface");
+    expect(addition.querySelectorAll(":scope > *")[1].className).toContain("bg-white/2");
   });
 });
 

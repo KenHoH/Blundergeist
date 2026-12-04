@@ -8,8 +8,8 @@ import { enterDelay } from "../hooks/use-enter-animations";
  * connected steps on a faint full-width band), and what the score is based on
  * next to what happens to your data. Mostly dark and neutral; crimson marks
  * only the things that matter (numbers, the risk end of the eval, hover edges).
- * Type scale, a step down from the hero: section titles 30–40px (Cinzel), card
- * and step titles 18–20px, body 16px everywhere.
+ * Type scale, a step down from the hero: section titles 30–40px, card and
+ * step titles 18–20px, body 15–16px (one step smaller in the 3-column tablet range).
  * Styles: globals.css, "Landing sections".
  */
 
@@ -79,7 +79,7 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="flex h-8 min-w-8 items-center justify-center rounded-md border border-line bg-raised px-1.5 font-mono text-sm text-ivory shadow-[inset_0_-1px_0_var(--color-line)]">
+    <kbd className="flex h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-white/5 px-1.5 font-mono text-sm text-ivory/90 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
       {children}
     </kbd>
   );
@@ -135,17 +135,17 @@ function SearchIcon() {
 function EvalPreview() {
   return (
     <div className="w-full font-mono text-sm tabular-nums">
-      <div className="relative h-2 rounded-full bg-raised">
-        <div className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-linear-to-r from-blood/60 to-blood/10" />
-        <div className="absolute inset-y-0 left-1/2 w-[22.5%] bg-ivory" />
-        <span className="absolute -top-1 left-1/2 h-4 w-px bg-ash" />
-        <span className="absolute left-[72.5%] top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-night bg-ivory" />
-        <span className="absolute -top-6 left-[72.5%] -translate-x-1/2 text-green">+4.5</span>
+      <div className="relative h-2 rounded-full bg-white/8">
+        <div className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-linear-to-r from-crimson/45 to-crimson/5" />
+        <div className="absolute inset-y-0 left-1/2 w-[22.5%] bg-ivory/80" />
+        <span className="absolute -top-1 left-1/2 h-4 w-px bg-ash/50" />
+        <span className="absolute left-[72.5%] top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-ivory" />
+        <span className="absolute -top-6 left-[72.5%] -translate-x-1/2 text-emerald-400">+4.5</span>
       </div>
-      <div className="mt-2.5 flex justify-between text-ash">
-        <span className="text-blood-text">−10</span>
+      <div className="mt-2.5 flex justify-between text-ash/70">
+        <span className="text-crimson-hover">−10</span>
         <span>0</span>
-        <span className="text-green">+10</span>
+        <span className="text-emerald-400/80">+10</span>
       </div>
     </div>
   );
@@ -156,7 +156,7 @@ function GradePreview() {
     // Wraps on narrow cards (tablets) instead of spilling out of the inset
     <div className="flex flex-wrap items-center justify-center gap-2 lg:gap-2.5">
       <MoveBadge label="Brilliant" />
-      <span className="hidden h-px w-8 bg-linear-to-r from-cyan/60 to-blood-text/60 lg:block" aria-hidden="true" />
+      <span className="hidden h-px w-8 bg-linear-to-r from-cyan-400/40 to-red-400/40 lg:block" aria-hidden="true" />
       <MoveBadge label="Blunder" />
     </div>
   );
@@ -179,7 +179,7 @@ function ReplayPreview() {
         {Array.from({ length: 8 }, (_, i) => (
           <span
             key={i}
-            className={`h-1 flex-1 rounded-full ${i < 6 ? "bg-ash" : i === 6 ? "bg-blood-text" : "bg-raised"}`}
+            className={`h-1 flex-1 rounded-full ${i < 6 ? "bg-ivory/45" : i === 6 ? "bg-crimson" : "bg-white/10"}`}
           />
         ))}
       </div>
@@ -234,14 +234,14 @@ function HowItWorks() {
             {i < STEPS.length - 1 && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-[-2.25rem] left-[1.125rem] top-11 w-px bg-line md:bottom-auto md:left-[calc(50%+1.75rem)] md:right-[calc(-50%-0.25rem)] md:top-[1.125rem] md:h-px md:w-auto"
+                className="absolute bottom-[-2.25rem] left-[1.125rem] top-11 w-px bg-crimson/25 md:bottom-auto md:left-[calc(50%+1.75rem)] md:right-[calc(-50%-0.25rem)] md:top-[1.125rem] md:h-px md:w-auto"
               />
             )}
-            <span className="absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border border-blood bg-surface font-mono text-sm text-ivory transition-colors duration-200 group-hover:bg-blood/30 md:static md:mx-auto">
+            <span className="absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border border-crimson/50 bg-ink font-mono text-sm text-ivory transition-colors duration-200 group-hover:border-crimson group-hover:bg-crimson/15 md:static md:mx-auto">
               {i + 1}
             </span>
             <h3 className="flex items-center gap-2 pt-1 text-lg font-semibold leading-snug text-ivory md:mt-4 md:justify-center md:pt-0 xl:text-xl">
-              <span className="text-blood-text [&>svg]:h-5 [&>svg]:w-5">{step.icon}</span>
+              <span className="text-crimson-hover [&>svg]:h-5 [&>svg]:w-5">{step.icon}</span>
               {step.title}
             </h3>
             <p className="mt-2 max-w-sm text-base leading-relaxed text-ash md:mx-auto">{step.body}</p>
@@ -260,10 +260,10 @@ function ScoreAndData() {
       <div className="mt-8 grid grid-cols-1 gap-4 lg:mt-10 lg:grid-cols-[3fr_2fr] lg:gap-6">
         <div data-enter="up" data-enter-on="view" className="lp-card flex flex-col p-5 lg:p-7">
           <PanelHeading icon={<GaugeIcon />}>What the score is based on</PanelHeading>
-          <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-base text-ivory sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
+          <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 text-base text-ivory/90 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-3">
             {SCORE_INPUTS.map((item) => (
               <li key={item} className="flex gap-2.5">
-                <Icon className="mt-1 h-4 w-4 text-green">
+                <Icon className="mt-1 h-4 w-4 text-emerald-400">
                   <path d="m5 12 5 5 9-10" />
                 </Icon>
                 {item}
@@ -272,7 +272,7 @@ function ScoreAndData() {
           </ul>
           {/* Pushes the note to the bottom when the data panel is taller */}
           <div aria-hidden="true" className="min-h-5 flex-1" />
-          <p className="border-t border-line pt-5 text-base leading-relaxed text-ash">
+          <p className="border-t border-white/8 pt-5 text-base leading-relaxed text-ash">
             <span className="font-medium text-ivory">The chess board is only a visual.</span> Positions are picked to
             match the score. They never change it.
           </p>
@@ -280,7 +280,7 @@ function ScoreAndData() {
 
         <div data-enter="up" data-enter-on="view" style={enterDelay(110)} className="lp-card p-5 lg:p-7">
           <PanelHeading icon={<ShieldIcon />}>Your data</PanelHeading>
-          <ul className="mt-5 flex flex-col gap-3 text-base text-ivory">
+          <ul className="mt-5 flex flex-col gap-3 text-base text-ivory/90">
             {DATA_NOTES.map((item) => (
               <li key={item} className="flex gap-3">
                 <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-ash" aria-hidden="true" />
@@ -297,7 +297,7 @@ function ScoreAndData() {
 function PanelHeading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <h3 className="flex items-center gap-3 text-lg font-semibold text-ivory lg:text-xl">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-raised text-blood-text [&>svg]:h-5 [&>svg]:w-5">
+      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/4 text-crimson-hover [&>svg]:h-5 [&>svg]:w-5">
         {icon}
       </span>
       {children}

@@ -62,44 +62,44 @@ export function getLabelBadgeStyle(label: MoveLabel): {
   switch (label) {
     case "Brilliant":
       return {
-        bg: "bg-cyan/10",
-        text: "text-cyan",
-        border: "border-cyan/30",
+        bg: "bg-cyan-950/40",
+        text: "text-cyan-300",
+        border: "border-cyan-500/40",
         icon: "!!",
       };
     case "Best":
       return {
-        bg: "bg-green/10",
-        text: "text-green",
-        border: "border-green/30",
+        bg: "bg-emerald-950/40",
+        text: "text-emerald-300",
+        border: "border-emerald-500/40",
         icon: "*",
       };
     case "Good":
       return {
-        bg: "bg-blue/10",
-        text: "text-blue",
-        border: "border-blue/30",
+        bg: "bg-blue-950/40",
+        text: "text-blue-300",
+        border: "border-blue-500/40",
         icon: "+",
       };
     case "Inaccuracy":
       return {
-        bg: "bg-amber/10",
-        text: "text-amber",
-        border: "border-amber/30",
+        bg: "bg-yellow-950/40",
+        text: "text-yellow-300",
+        border: "border-yellow-500/40",
         icon: "?!",
       };
     case "Mistake":
       return {
-        bg: "bg-orange/10",
-        text: "text-orange",
-        border: "border-orange/30",
+        bg: "bg-orange-950/40",
+        text: "text-orange-300",
+        border: "border-orange-500/40",
         icon: "?",
       };
     case "Blunder":
       return {
-        bg: "bg-blood-text/10",
-        text: "text-blood-text",
-        border: "border-blood-text/30",
+        bg: "bg-rose-950/40",
+        text: "text-rose-300",
+        border: "border-rose-500/40",
         icon: "??",
       };
   }
@@ -223,7 +223,7 @@ function authorsSummary(moves: readonly ReviewMove[]): string {
 }
 
 const TILE_LABEL =
-  "block whitespace-nowrap text-xs uppercase tracking-wider text-ash font-semibold";
+  "block whitespace-nowrap text-xs uppercase tracking-wider text-ash/80 font-semibold";
 
 /** Selected position 0: the verdict first, then the PR's numbers. */
 function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
@@ -268,7 +268,7 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
           {payload.accuracyScore}%
         </span>
         <div className="min-w-0 flex flex-col gap-1">
-          <p className="text-base text-ivory leading-snug">{scoreExplanation(payload.moves)}</p>
+          <p className="text-base text-ivory/90 leading-snug">{scoreExplanation(payload.moves)}</p>
           <p className="text-sm text-ash leading-snug">{verdict.detail}</p>
         </div>
       </div>
@@ -304,14 +304,14 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
         <div className="rv-inset p-2.5 min-w-0">
           <span className={TILE_LABEL}>Diff</span>
           <span className="font-mono font-medium block mt-0.5 whitespace-nowrap">
-            <span className="text-green">+{totalDiff.add}</span>{" "}
-            <span className="text-blood-text">−{totalDiff.del}</span>
+            <span className="text-emerald-400">+{totalDiff.add}</span>{" "}
+            <span className="text-rose-400">−{totalDiff.del}</span>
           </span>
         </div>
         <div className="rv-inset p-2.5 min-w-0">
           <span className={TILE_LABEL}>Issues</span>
           <span
-            className={`font-mono font-medium block mt-0.5 ${issueCount > 0 ? "text-amber" : "text-green"}`}
+            className={`font-mono font-medium block mt-0.5 ${issueCount > 0 ? "text-amber-300" : "text-emerald-300"}`}
           >
             {issueCount}
           </span>
@@ -367,12 +367,12 @@ function CommitCard({
       <p className="text-lg font-semibold text-ivory leading-snug">{move.commitMessage}</p>
 
       {/* Explanation: the heuristic signals, or the AI's reading */}
-      <div className="rv-inset p-3 text-base text-ivory leading-relaxed flex flex-col gap-2">
+      <div className="rv-inset p-3 text-base text-ivory/80 leading-relaxed flex flex-col gap-2">
         <div>
           <span className="font-semibold text-ivory flex items-center gap-1.5 mb-0.5">
             Why {move.label}
             {ai && (
-              <span className="text-xs font-medium text-ash uppercase tracking-wider">
+              <span className="text-xs font-medium text-ash/80 uppercase tracking-wider">
                 · AI explanation
               </span>
             )}
@@ -391,22 +391,22 @@ function CommitCard({
 
       {/* Suggested Fix */}
       {fix && (
-        <div className="rounded-lg bg-green/10 border border-green/30 p-3 text-base flex flex-col gap-1">
-          <span className="text-green font-semibold">Suggested fix</span>
-          <p className="text-ivory">{fix}</p>
+        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-base flex flex-col gap-1">
+          <span className="text-emerald-300 font-semibold">Suggested fix</span>
+          <p className="text-ivory/85">{fix}</p>
         </div>
       )}
 
       {/* Commit Diff: opens a side-by-side popup on this same page */}
       <div className="rv-inset overflow-hidden">
-        <div className="flex items-center justify-between px-3 py-2 border-b border-line bg-raised text-sm">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-crimson/12 bg-crimson/4 text-sm">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-ivory">Commit Diff</span>
+            <span className="font-semibold text-ivory/85">Commit Diff</span>
             {diff.lines.length > 0 && (
               <span className="font-mono text-ash">
                 {diff.filesCount} {diff.filesCount === 1 ? "file" : "files"} ·{" "}
-                <span className="text-green">+{diff.additions}</span>{" "}
-                <span className="text-blood-text">−{diff.deletions}</span>
+                <span className="text-emerald-400">+{diff.additions}</span>{" "}
+                <span className="text-rose-400">−{diff.deletions}</span>
               </span>
             )}
           </div>
@@ -414,7 +414,7 @@ function CommitCard({
             href={commitUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blood-text hover:text-ivory hover:underline font-medium transition-colors"
+            className="text-crimson-hover hover:text-ivory hover:underline font-medium transition-colors"
           >
             View on GitHub ↗
           </a>
@@ -466,7 +466,7 @@ function ExplainAction({
 
   if (left === 0 && !loading) {
     return (
-      <p className="text-sm text-ash">
+      <p className="text-sm text-ash/80">
         No AI explanations left for this PR. The grade above comes from CI, diff size and history.
       </p>
     );
@@ -483,10 +483,10 @@ function ExplainAction({
       >
         {loading ? "Asking the AI…" : label}
       </button>
-      <span className="text-sm text-ash">
+      <span className="text-sm text-ash/80">
         {left} of {MAX_EXPLANATIONS} left for this PR
       </span>
-      {error && <p className="basis-full text-sm text-blood-text">{error}</p>}
+      {error && <p className="basis-full text-sm text-rose-400">{error}</p>}
     </div>
   );
 }

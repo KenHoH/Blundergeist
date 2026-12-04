@@ -143,11 +143,11 @@ export function PrInputForm() {
   const buttonState = busy ? "loading" : error ? "error" : isEmpty ? "empty" : "ready";
   const BUTTON_STYLES: Record<typeof buttonState, string> = {
     ready:
-      "bg-blood text-white shadow-[0_6px_18px_-8px_var(--color-blood)] hover:brightness-110 active:translate-y-px active:bg-wine",
-    loading: "bg-blood text-white cursor-wait",
-    // Still red, without the lift, until there is something to review.
-    empty: "bg-blood text-white hover:brightness-110",
-    error: "bg-wine text-white ring-1 ring-inset ring-blood-text hover:bg-blood",
+      "bg-crimson text-white shadow-[0_0_22px_-4px_rgba(201,22,36,0.6)] hover:bg-crimson-hover hover:shadow-[0_0_30px_-4px_rgba(221,34,50,0.75)] active:translate-y-px active:bg-crimson-active",
+    loading: "bg-crimson/80 text-white cursor-wait",
+    // Still red, slightly muted until there is something to review.
+    empty: "bg-crimson/85 text-white/90 shadow-[0_0_18px_-6px_rgba(201,22,36,0.5)] hover:bg-crimson",
+    error: "bg-crimson-active text-white ring-1 ring-inset ring-[#ff6b72]/50 hover:bg-crimson",
   };
 
   return (
@@ -164,7 +164,7 @@ export function PrInputForm() {
         <div data-enter="up" style={enterDelay(500)} className="group relative min-w-0 flex-1">
           <span
             className={`pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 transition-colors ${
-              error ? "text-blood-text" : parsed ? "text-ivory" : "text-ash group-focus-within:text-ivory"
+              error ? "text-[#ff6b72]" : parsed ? "text-ivory" : "text-ash group-focus-within:text-ivory"
             }`}
           >
             <GitHubMark className="h-4.5 w-4.5" />
@@ -189,10 +189,10 @@ export function PrInputForm() {
             placeholder="github.com/owner/repo/pull/123"
             aria-invalid={Boolean(error)}
             aria-describedby={error || parsed ? statusId : undefined}
-            className={`h-12 w-full rounded-lg border bg-surface pl-12 pr-12 font-mono text-base text-ivory placeholder:text-ash transition-[border-color,box-shadow,background-color] duration-200 focus:bg-raised focus:outline-none focus-visible:ring-[3px] read-only:text-ash ${
+            className={`h-12 w-full rounded-lg border bg-black/40 pl-12 pr-12 font-mono text-base text-ivory backdrop-blur-[2px] placeholder:text-ash/60 transition-[border-color,box-shadow,background-color] duration-200 focus:bg-black/60 focus:outline-none focus-visible:ring-[3px] read-only:text-ash ${
               error
-                ? "border-blood-text focus-visible:ring-blood-text/30"
-                : "border-line hover:border-ash focus-visible:border-blood-text focus-visible:ring-blood/30"
+                ? "border-[#ff6b72]/70 focus-visible:ring-crimson/30"
+                : "border-crimson/40 hover:border-crimson/60 focus-visible:border-crimson focus-visible:shadow-[0_0_26px_-6px_rgba(201,22,36,0.55)] focus-visible:ring-crimson/25"
             }`}
           />
           <button
@@ -201,7 +201,7 @@ export function PrInputForm() {
             disabled={busy}
             title="Paste from clipboard"
             aria-label="Paste from clipboard"
-            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ash transition-colors hover:bg-raised hover:text-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-text disabled:pointer-events-none disabled:opacity-40"
+            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ash/70 transition-colors hover:bg-crimson/15 hover:text-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/70 disabled:pointer-events-none disabled:opacity-40"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
@@ -218,7 +218,7 @@ export function PrInputForm() {
           data-state={buttonState}
           data-enter="pop"
           style={enterDelay(580)}
-          className={`group/btn inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory focus-visible:ring-offset-2 focus-visible:ring-offset-night ${BUTTON_STYLES[buttonState]}`}
+          className={`group/btn inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ivory/80 focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${BUTTON_STYLES[buttonState]}`}
         >
           {busy ? (
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
@@ -234,7 +234,7 @@ export function PrInputForm() {
       {/* Status (validation / ready) */}
       <div aria-live="polite" className="text-sm leading-5 empty:hidden">
         {error ? (
-          <p id={statusId} role="alert" className="flex items-start gap-1.5 text-left text-blood-text">
+          <p id={statusId} role="alert" className="flex items-start gap-1.5 text-left text-[#ff6b72]">
             <svg className="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 8v5M12 16h.01" />
@@ -243,7 +243,7 @@ export function PrInputForm() {
           </p>
         ) : parsed ? (
           <p id={statusId} className="flex items-center gap-1.5 text-ash">
-            <svg className="h-3.5 w-3.5 shrink-0 text-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg className="h-3.5 w-3.5 shrink-0 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m5 12 5 5 9-10" />
             </svg>
             <span className="truncate">
@@ -260,11 +260,11 @@ export function PrInputForm() {
       <p
         data-enter="fade"
         style={enterDelay(680)}
-        className="mt-3 flex w-full max-w-md items-center gap-4 font-mono text-xs font-medium uppercase tracking-[0.12em] text-ash"
+        className="mt-3 flex w-full max-w-md items-center gap-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-ash/70"
       >
-        <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-line" />
+        <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-crimson/35" />
         Try an example
-        <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-line" />
+        <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-crimson/35" />
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {EXAMPLES.map((ex, i) => {
@@ -278,10 +278,10 @@ export function PrInputForm() {
               aria-pressed={isSelected}
               data-enter="up"
               style={enterDelay(740 + i * 70)}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blood-text disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson/70 disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
-                  ? "border-blood bg-blood/10 text-ivory"
-                  : "border-line bg-surface text-ash hover:border-blood hover:text-ivory"
+                  ? "border-crimson/70 bg-crimson/15 text-ivory"
+                  : "border-crimson/20 bg-black/40 text-ash hover:border-crimson/50 hover:text-ivory"
               }`}
             >
               <GitHubMark className="h-3.5 w-3.5" />

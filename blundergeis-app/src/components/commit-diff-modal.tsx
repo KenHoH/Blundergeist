@@ -246,7 +246,7 @@ export function CommitDiffModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-night/60 backdrop-blur-sm p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5"
       onClick={onClose}
     >
       <div
@@ -254,10 +254,10 @@ export function CommitDiffModal({
         aria-modal="true"
         aria-label={`Code diff for commit ${commitSha}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-7xl h-[90vh] rounded-2xl bg-surface border border-line shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-7xl h-[90vh] rounded-2xl bg-[#0a0405] border border-crimson/25 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_-18px_rgba(201,22,36,0.5)] flex flex-col overflow-hidden"
       >
         {/* ── Top bar ── */}
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-line shrink-0">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-crimson/15 shrink-0 bg-[linear-gradient(180deg,rgba(201,22,36,0.08),rgba(201,22,36,0.02))]">
           <div className="min-w-0">
             <h2 className="font-display text-xl font-semibold text-ivory truncate leading-tight">{commitMessage}</h2>
             <p className="mt-1 font-mono text-sm text-ash truncate">
@@ -266,8 +266,8 @@ export function CommitDiffModal({
                 <>
                   {" · "}
                   {files.length} {files.length === 1 ? "file" : "files"} changed{" · "}
-                  <span className="text-green">+{totalAdditions}</span>{" "}
-                  <span className="text-blood-text">−{totalDeletions}</span>
+                  <span className="text-emerald-400">+{totalAdditions}</span>{" "}
+                  <span className="text-rose-400">−{totalDeletions}</span>
                 </>
               )}
             </p>
@@ -276,7 +276,7 @@ export function CommitDiffModal({
             type="button"
             onClick={onClose}
             aria-label="Close code diff"
-            className="rv-btn-ghost h-9 w-9 shrink-0"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ash hover:bg-crimson/15 hover:text-ivory transition"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
@@ -286,7 +286,7 @@ export function CommitDiffModal({
 
         {/* ── Truncation warning ── */}
         {isTruncated && (
-          <div role="status" className="shrink-0 px-5 py-2.5 bg-amber/10 border-b border-amber/30 text-sm text-amber">
+          <div role="status" className="shrink-0 px-5 py-2.5 bg-amber-950/60 border-b border-amber-800/50 text-sm text-amber-300">
             Diff is partial:
             {filesOmitted > 0 && ` ${filesOmitted} ${filesOmitted === 1 ? "file" : "files"} omitted (denylist/budget)`}
             {filesOmitted > 0 && linesTruncated > 0 && ";"}
@@ -301,7 +301,7 @@ export function CommitDiffModal({
         ) : (
           <>
             {/* ── Jump list: every changed file ── */}
-            <nav aria-label="Changed files" className="shrink-0 px-5 py-3 border-b border-line bg-night">
+            <nav aria-label="Changed files" className="shrink-0 px-5 py-3 border-b border-crimson/15 bg-black/30">
               <ul className="flex flex-wrap gap-2 max-h-24 overflow-y-auto rv-scroll">
                 {files.map((file, idx) => (
                   <li key={file.path + idx}>
@@ -309,11 +309,11 @@ export function CommitDiffModal({
                       href={`#${fileAnchorId(idx)}`}
                       onClick={(e) => jumpTo(e, idx)}
                       title={fileLabel(file, idx)}
-                      className="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-sm text-ivory hover:border-blood focus-visible:outline-2 focus-visible:outline-blood-text"
+                      className="inline-flex items-center gap-2 rounded-md border border-crimson/20 bg-black/40 px-2.5 py-1 font-mono text-sm text-ivory/90 hover:border-crimson/50 hover:text-ivory focus-visible:outline-2 focus-visible:outline-crimson"
                     >
                       {file.path ? file.path.split("/").pop() : `File ${idx + 1}`}
-                      <span className="text-green">+{file.additions}</span>
-                      <span className="text-blood-text">−{file.deletions}</span>
+                      <span className="text-emerald-400">+{file.additions}</span>
+                      <span className="text-rose-400">−{file.deletions}</span>
                     </a>
                   </li>
                 ))}
@@ -336,8 +336,8 @@ export function CommitDiffModal({
         )}
 
         {/* ── Footer: keyboard hint ── */}
-        <div className="shrink-0 px-5 py-2 border-t border-line text-xs text-ash">
-          <kbd className="rounded border border-line bg-raised px-1.5 font-mono text-ivory">Esc</kbd> close
+        <div className="shrink-0 px-5 py-2 border-t border-crimson/15 bg-black/30 text-xs text-ash/80">
+          <kbd className="rounded border border-white/15 bg-white/5 px-1.5 font-mono text-ivory/80">Esc</kbd> close
         </div>
       </div>
     </div>

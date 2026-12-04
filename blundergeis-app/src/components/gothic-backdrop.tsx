@@ -1,6 +1,6 @@
 /**
  * Atmosphere behind the landing hero, kept quiet so the headline and the PR
- * input stay the focus: a charcoal sky with a faint burgundy glow, a dim
+ * input stay the focus: a near-black sky with a faint burgundy glow, a dim
  * blood moon on the right, a castle silhouette in front of it, and layered
  * hills along the bottom. Around the edges: bare branches, a few bats,
  * cemetery railings and drifting fog. The middle stays clear.
@@ -26,13 +26,13 @@ function Mansion() {
     <svg viewBox="0 0 420 520" className="h-full w-full" preserveAspectRatio="xMidYMax meet">
       <defs>
         <linearGradient id="gb-house" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--gb-shadow-hi)" />
-          <stop offset="100%" stopColor="var(--gb-shadow)" />
+          <stop offset="0%" stopColor="#0c0305" />
+          <stop offset="100%" stopColor="#060203" />
         </linearGradient>
         <radialGradient id="gb-win" cx="50%" cy="70%" r="70%">
-          <stop offset="0%" stopColor="var(--color-blood-text)" />
-          <stop offset="60%" stopColor="var(--color-blood)" />
-          <stop offset="100%" stopColor="var(--color-wine)" />
+          <stop offset="0%" stopColor="#d8323a" />
+          <stop offset="60%" stopColor="#9c141c" />
+          <stop offset="100%" stopColor="#4e080d" />
         </radialGradient>
         <filter id="gb-win-glow" x="-200%" y="-200%" width="500%" height="500%">
           <feGaussianBlur stdDeviation="3" result="b" />
@@ -68,7 +68,7 @@ function Mansion() {
         ))}
       </g>
       {/* Mullions */}
-      <g stroke="var(--gb-shadow)" strokeWidth="1.5">
+      <g stroke="#0a0304" strokeWidth="1.5">
         <path d="M210 214v-28M168 372v-34" />
       </g>
     </svg>
@@ -88,7 +88,7 @@ const CURTAIN =
 function OuterWall() {
   return (
     <svg viewBox="0 0 208 150" className="h-full w-full" preserveAspectRatio="xMaxYMax meet">
-      <g fill="var(--gb-shadow)">
+      <g fill="#0a0304">
         <path d={CURTAIN} />
         <path d="M40 150V62H35L53 2 71 62H66V150Z" />
         <path d="M52 2h2v-6h-2z" />
@@ -189,7 +189,7 @@ function Fence({ id }: { id: string }) {
           <path d="M6.3 16H8.7V80H6.3ZM7.5 4L10.5 13.5L7.5 12L4.5 13.5Z" />
         </pattern>
       </defs>
-      <g fill="var(--gb-shadow-hi)">
+      <g fill="#120507">
         <rect width="480" height="80" fill={`url(#${id})`} />
         <rect y="22" width="480" height="2.5" />
         <rect y="64" width="480" height="2.5" />
@@ -212,24 +212,24 @@ function Hills() {
     <svg viewBox="0 0 1600 320" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[26%] w-full">
       <defs>
         <linearGradient id="gb-hill-far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--gb-ridge)" />
-          <stop offset="100%" stopColor="var(--gb-shadow-hi)" />
+          <stop offset="0%" stopColor="#1e0609" />
+          <stop offset="100%" stopColor="#0a0204" />
         </linearGradient>
       </defs>
       <path
         fill="url(#gb-hill-far)"
         d="M0 120C140 92 260 80 400 96S640 150 800 138 1060 82 1220 88 1480 126 1600 112V320H0Z"
       />
-      <path fill="var(--gb-shadow-hi)" d="M0 190C120 168 240 160 380 174S620 214 780 204 1040 164 1200 170 1480 208 1600 196V320H0Z" />
-      <path fill="var(--color-night)" d="M0 256C150 236 300 230 460 242S760 270 940 262 1260 230 1420 236 1560 250 1600 248V320H0Z" />
+      <path fill="#0a0304" d="M0 190C120 168 240 160 380 174S620 214 780 204 1040 164 1200 170 1480 208 1600 196V320H0Z" />
+      <path fill="#060203" d="M0 256C150 236 300 230 460 242S760 270 940 262 1260 230 1420 236 1560 250 1600 248V320H0Z" />
     </svg>
   );
 }
 
 export function GothicBackdrop() {
   return (
-    <div aria-hidden="true" className="gb-backdrop pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-night">
-      {/* Charcoal sky with a faint burgundy glow behind the headline */}
+    <div aria-hidden="true" className="gb-backdrop pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-ink">
+      {/* Near-black sky with a faint burgundy glow behind the headline */}
       <div className="gb-sky absolute inset-0" />
 
       {/* Moon, partly off the right edge */}
@@ -275,8 +275,8 @@ export function GothicBackdrop() {
       </div>
 
       {/* Keep the very top and bottom dark so the nav and the next section sit cleanly */}
-      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-night to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-night to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink/90 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ink to-transparent" />
 
       {/* Bare branches reaching in from the upper corners, cropped by the edges */}
       <div className="gb-branch absolute left-0 top-0 aspect-[2/1] w-[clamp(170px,26vw,500px)]">

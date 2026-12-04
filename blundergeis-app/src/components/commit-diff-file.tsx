@@ -21,26 +21,26 @@ export function fileLabel(file: FileDiff, index: number): string {
 }
 
 const STATUS: Record<FileStatus, { label: string; className: string }> = {
-  added: { label: "Added", className: "bg-green/10 text-green border-green/30" },
-  modified: { label: "Modified", className: "bg-blue/10 text-blue border-blue/30" },
-  removed: { label: "Deleted", className: "bg-blood-text/10 text-blood-text border-blood-text/30" },
-  renamed: { label: "Renamed", className: "bg-amber/10 text-amber border-amber/30" },
+  added: { label: "Added", className: "bg-emerald-900/60 text-emerald-300 border-emerald-700/50" },
+  modified: { label: "Modified", className: "bg-blue-900/60 text-blue-300 border-blue-700/50" },
+  removed: { label: "Deleted", className: "bg-rose-900/60 text-rose-300 border-rose-700/50" },
+  renamed: { label: "Renamed", className: "bg-amber-900/60 text-amber-300 border-amber-700/50" },
 };
 
-const NUM = "select-none px-3 text-right text-ash tabular-nums";
+const NUM = "select-none px-3 text-right text-ash/70 tabular-nums";
 const CODE = "px-3 whitespace-pre-wrap [overflow-wrap:anywhere]";
 
-/** Colours for one side of a row. The side a line doesn't exist on is plain surface. */
+/** Colours for one side of a row. The side a line doesn't exist on is a plain, faint fill. */
 function sideClass(kind: DiffRowKind, side: "old" | "new"): string {
-  if (kind === "context") return "text-ivory";
-  if (side === "old") return kind === "addition" ? "bg-surface" : "bg-del-bg text-del-fg";
-  return kind === "deletion" ? "bg-surface" : "bg-add-bg text-add-fg";
+  if (kind === "context") return "text-ivory/85";
+  if (side === "old") return kind === "addition" ? "bg-white/2" : "bg-rose-950/40 text-rose-300";
+  return kind === "deletion" ? "bg-white/2" : "bg-emerald-950/40 text-emerald-300";
 }
 
 /** Line-number gutter tint, matching the code cell next to it. */
 function numClass(kind: DiffRowKind, side: "old" | "new"): string {
   if (kind === "change" || kind === (side === "old" ? "deletion" : "addition")) {
-    return side === "old" ? "bg-del-bg" : "bg-add-bg";
+    return side === "old" ? "bg-rose-950/40" : "bg-emerald-950/40";
   }
   return "";
 }
@@ -62,10 +62,10 @@ export function FileDiffSection({
   const label = fileLabel(file, index);
 
   return (
-    <section id={fileAnchorId(index)} aria-label={label} className="rounded-lg border border-line bg-night">
+    <section id={fileAnchorId(index)} aria-label={label} className="rounded-lg border border-crimson/15 bg-black/40">
       <header
-        className={`sticky top-0 z-10 flex items-center gap-3 bg-raised px-3 py-2 ${
-          collapsed ? "rounded-lg" : "rounded-t-lg border-b border-line"
+        className={`sticky -top-4 z-10 flex items-center gap-3 bg-[#120809] px-3 py-2 ${
+          collapsed ? "rounded-lg" : "rounded-t-lg border-b border-crimson/15"
         }`}
       >
         <button
@@ -74,7 +74,7 @@ export function FileDiffSection({
           aria-expanded={!collapsed}
           aria-controls={bodyId}
           aria-label={collapsed ? `Expand ${label}` : `Collapse ${label}`}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ash hover:bg-surface hover:text-ivory focus-visible:outline-2 focus-visible:outline-blood-text"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ash hover:bg-crimson/15 hover:text-ivory focus-visible:outline-2 focus-visible:outline-crimson"
         >
           <svg
             viewBox="0 0 24 24"
@@ -92,12 +92,12 @@ export function FileDiffSection({
         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${status.className}`}>
           {status.label}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-ivory" title={label}>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm text-ivory/90" title={label}>
           {label}
         </span>
         <span className="shrink-0 font-mono text-sm">
-          <span className="text-green">+{file.additions}</span>{" "}
-          <span className="text-blood-text">−{file.deletions}</span>
+          <span className="text-emerald-400">+{file.additions}</span>{" "}
+          <span className="text-rose-400">−{file.deletions}</span>
         </span>
       </header>
 
@@ -107,20 +107,20 @@ export function FileDiffSection({
             <p className="px-4 py-3 text-sm text-ash">No line changes to show for this file.</p>
           ) : (
             <>
-              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_minmax(0,1fr)] border-b border-line text-xs font-semibold uppercase tracking-wider text-ash">
-                <span className="col-span-2 border-r border-line px-3 py-1.5">Before</span>
+              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_minmax(0,1fr)] border-b border-crimson/15 bg-black/30 text-xs font-semibold uppercase tracking-wider text-ash/80">
+                <span className="col-span-2 border-r border-crimson/15 px-3 py-1.5">Before</span>
                 <span className="col-span-2 px-3 py-1.5">After</span>
               </div>
               <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_minmax(0,1fr)] font-mono text-sm leading-6">
                 {rows.map((row, i) =>
                   row.kind === "hunk-header" ? (
                     <div key={i} data-diff-row={row.kind} className="col-span-4 grid grid-cols-subgrid">
-                      <span className="col-span-4 bg-raised px-3 py-1 text-ash">{row.oldLine}</span>
+                      <span className="col-span-4 border-y border-crimson/12 bg-crimson/6 px-3 py-1 text-ash italic">{row.oldLine}</span>
                     </div>
                   ) : (
                     <div key={i} data-diff-row={row.kind} className="col-span-4 grid grid-cols-subgrid">
                       <span className={`${NUM} ${numClass(row.kind, "old")}`}>{row.oldNo ?? ""}</span>
-                      <span className={`${CODE} border-r border-line ${sideClass(row.kind, "old")}`}>{row.oldLine}</span>
+                      <span className={`${CODE} border-r border-crimson/12 ${sideClass(row.kind, "old")}`}>{row.oldLine}</span>
                       <span className={`${NUM} ${numClass(row.kind, "new")}`}>{row.newNo ?? ""}</span>
                       <span className={`${CODE} ${sideClass(row.kind, "new")}`}>{row.newLine}</span>
                     </div>

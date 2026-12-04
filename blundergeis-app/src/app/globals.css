@@ -4,8 +4,8 @@
 @custom-variant tall (@media (min-height: 880px));
 
 :root {
-  --background: #141317;
-  --foreground: #f3eeea;
+  --background: #ffffff;
+  --foreground: #171717;
 }
 
 @theme inline {
@@ -15,37 +15,21 @@
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-cinzel), Georgia, serif;
 
-  /* Readable gothic palette. Panels separate from the page by the neutral
-     steps (night → surface → raised, edged with line), never by dark red.
-     Red text is blood-text; blood is for fills; wine never sits alone on night.
-     Opacity steps in components: /10, /30, /60 only. */
-  --color-night: #141317;
-  --color-surface: #1c1b21;
-  --color-raised: #26242c;
-  --color-line: #3a3742;
-  --color-blood: #c91624;
-  --color-blood-text: #f45b67;
-  --color-wine: #5e1219;
-  --color-ivory: #f3eeea;
-  --color-ash: #b9b3b0;
-
-  /* Diff lines */
-  --color-del-bg: #3d171c;
-  --color-del-fg: #ffc2c7;
-  --color-add-bg: #13301f;
-  --color-add-fg: #b5f2c6;
-
-  /* Status and move-grade hues */
-  --color-green: #5fd68a;
-  --color-blue: #7cb4ff;
-  --color-amber: #f2c14e;
-  --color-cyan: #5ad4e6;
-  --color-orange: #ff9a4d;
+  /* Gothic landing palette */
+  --color-ink: #050303;
+  --color-ivory: #f1eae6;
+  --color-ash: #a49a98;
+  --color-crimson: #c91624;
+  --color-crimson-hover: #dd2232;
+  --color-crimson-active: #a8101c;
+  --color-ember: #3a0d10;
 }
 
-::selection {
-  background: color-mix(in srgb, var(--color-blood) 60%, transparent);
-  color: var(--color-ivory);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
 }
 
 body {
@@ -372,18 +356,17 @@ html::-webkit-scrollbar-corner {
 }
 
 /* ── Landing sections (features, how it works, scoring) ─────────────────── */
-/* Markup in src/components/landing-sections.tsx. Cards sit on the neutral
-   surface step with a line edge; on hover they lift 2px and the edge warms
-   to blood. No glow. */
+/* Markup in src/components/landing-sections.tsx. Plain dark cards with a
+   neutral edge; on hover they lift 2px and the edge warms to crimson. No glow. */
 .lp-card {
   border-radius: 0.875rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
+  border: 1px solid rgba(241, 234, 230, 0.07);
+  background: linear-gradient(180deg, rgba(201, 22, 36, 0.035), transparent 40%), rgba(16, 9, 10, 0.72);
   transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
 .lp-card:hover {
-  border-color: color-mix(in srgb, var(--color-blood) 60%, transparent);
-  box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.8);
+  border-color: rgba(201, 22, 36, 0.3);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.9);
   transform: translateY(-2px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -393,13 +376,13 @@ html::-webkit-scrollbar-corner {
 /* Recessed strip at the top of a feature card that holds its preview. */
 .lp-inset {
   border-radius: 0.625rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-night);
+  border: 1px solid rgba(241, 234, 230, 0.05);
+  background: rgba(0, 0, 0, 0.35);
 }
 
-/* Full-width band behind "How it works": the surface step, with hairlines
-   top and bottom. It spans the viewport from inside the centred container;
-   the page clips horizontal overflow. */
+/* Full-width band behind "How it works": slightly lifted from the page, with
+   hairlines top and bottom. It spans the viewport from inside the centred
+   container; the page clips horizontal overflow. */
 .lp-band {
   position: absolute;
   inset-block: 0;
@@ -407,25 +390,25 @@ html::-webkit-scrollbar-corner {
   width: 100vw;
   transform: translateX(-50%);
   z-index: -1;
-  background: var(--color-surface);
-  border-block: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgba(92, 10, 18, 0.07), rgba(92, 10, 18, 0.03));
+  border-block: 1px solid rgba(201, 22, 36, 0.1);
 }
 
 /* ── Review page ────────────────────────────────────────────────────────── */
-/* The chess review (src/app/review/…): neutral surface panels edged with
-   line, blood primary buttons, raised ghost buttons. Grade badges and +/−
-   diff colours keep their own meaning. */
+/* The chess review (src/app/review/…) in the landing page's look: the same
+   dark cards with a faint crimson edge, crimson primary buttons, and quiet
+   ghost buttons. Grade badges and +/− diff colours keep their own meaning. */
 @layer components {
   .rv-panel {
     border-radius: 0.75rem;
-    border: 1px solid var(--color-line);
-    background: var(--color-surface);
+    border: 1px solid rgba(201, 22, 36, 0.15);
+    background: linear-gradient(180deg, rgba(201, 22, 36, 0.045), transparent 45%), rgba(18, 9, 10, 0.6);
   }
   /* A well inside a panel. */
   .rv-inset {
     border-radius: 0.5rem;
-    border: 1px solid var(--color-line);
-    background: var(--color-night);
+    border: 1px solid rgba(201, 22, 36, 0.12);
+    background: rgba(0, 0, 0, 0.4);
   }
   .rv-btn,
   .rv-btn-ghost {
@@ -436,53 +419,54 @@ html::-webkit-scrollbar-corner {
     border-radius: 0.5rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 200ms ease, border-color 200ms ease, filter 200ms ease, color 200ms ease;
+    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
   }
   .rv-btn {
-    background: var(--color-blood);
+    background: var(--color-crimson);
     color: #fff;
-    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--color-blood) 60%, transparent);
+    box-shadow: 0 0 22px -6px rgba(201, 22, 36, 0.6);
   }
   .rv-btn:hover {
-    filter: brightness(1.12);
+    background: var(--color-crimson-hover);
+    box-shadow: 0 0 28px -6px rgba(221, 34, 50, 0.75);
   }
   .rv-btn:active {
-    background: var(--color-wine);
-    filter: none;
+    background: var(--color-crimson-active);
   }
   .rv-btn:disabled {
-    background: var(--color-raised);
-    color: var(--color-ash);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(164, 154, 152, 0.6);
     box-shadow: none;
-    filter: none;
     cursor: not-allowed;
   }
   .rv-btn-ghost {
-    border: 1px solid var(--color-line);
-    background: var(--color-raised);
-    color: var(--color-ivory);
+    border: 1px solid rgba(201, 22, 36, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    color: rgba(241, 234, 230, 0.85);
   }
   .rv-btn-ghost:hover {
-    border-color: var(--color-blood);
+    border-color: rgba(201, 22, 36, 0.5);
+    background: rgba(201, 22, 36, 0.1);
+    color: var(--color-ivory);
   }
   .rv-btn:focus-visible,
   .rv-btn-ghost:focus-visible {
-    outline: 2px solid var(--color-blood-text);
+    outline: 2px solid rgba(201, 22, 36, 0.7);
     outline-offset: 2px;
   }
-  /* Inner scroll areas (commit list, diff panes): a slim neutral thumb. */
+  /* Inner scroll areas (commit list, diff panes): a slim crimson thumb. */
   .rv-scroll {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: #5a0d14 transparent;
   }
   .rv-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
   .rv-scroll::-webkit-scrollbar-track { background: transparent; }
   .rv-scroll::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: 9999px;
-    background: var(--color-line) padding-box;
+    background: #5a0d14 padding-box;
   }
-  .rv-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-ash) padding-box; }
+  .rv-scroll::-webkit-scrollbar-thumb:hover { background: #8a111b padding-box; }
 }
 
 /* ── Gothic hero backdrop (landing page) ────────────────────────────────── */
@@ -493,18 +477,11 @@ html::-webkit-scrollbar-corner {
 
 /* Sky: near-black, a faint burgundy glow behind the headline, and a little
    warmth along the horizon. */
-/* Silhouette shades for the scenery: darker than the charcoal page so the
-   estate, railings and hills read as shapes against the sky. */
-.gb-backdrop {
-  --gb-shadow: #08070a;
-  --gb-shadow-hi: #0d0c10;
-  --gb-ridge: #1d1a21;
-}
 .gb-sky {
   background:
-    radial-gradient(ellipse 46% 42% at 50% 50%, color-mix(in srgb, var(--color-wine) 30%, transparent), transparent 72%),
-    radial-gradient(ellipse 90% 38% at 50% 100%, color-mix(in srgb, var(--color-wine) 30%, transparent), transparent 72%),
-    linear-gradient(to bottom, #0f0e12 0%, #121115 60%, var(--color-night) 100%);
+    radial-gradient(ellipse 46% 42% at 50% 50%, rgba(92, 10, 18, 0.26), transparent 72%),
+    radial-gradient(ellipse 90% 38% at 50% 100%, rgba(70, 8, 14, 0.32), transparent 72%),
+    linear-gradient(to bottom, #050203 0%, #090304 60%, #0e0406 100%);
 }
 
 /* Blood moon: dark crimson, lit from the upper left, with a soft halo. Its
@@ -544,7 +521,7 @@ html::-webkit-scrollbar-corner {
 /* Bare branches: only just lighter than the sky, so they read as shapes in
    the dark rather than drawn lines. Stationary. */
 .gb-branch {
-  color: #221c22;
+  color: #1a080b;
 }
 @media (max-width: 767px) {
   .gb-branch { opacity: 0.7; }
@@ -554,7 +531,7 @@ html::-webkit-scrollbar-corner {
    sideways (by --gb-drift) and back, the middle one rises and falls, the
    inner one flaps: a squash from the body, not a cartoon wingbeat. */
 .gb-bat {
-  color: #2e2126;
+  color: #290d11;
   animation: gb-bat-drift 20s ease-in-out infinite;
 }
 .gb-bat-bob {
@@ -821,7 +798,7 @@ html[data-intro="playing"] [data-enter] {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #050303; /* loading screen keeps its original near-black (out of scope) */
+  background: var(--color-ink);
   color: var(--color-ivory);
   outline: none;
   overscroll-behavior: contain;

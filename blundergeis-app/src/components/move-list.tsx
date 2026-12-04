@@ -121,13 +121,13 @@ export function MoveList({
   return (
     <div className="rv-panel flex flex-col h-[440px] overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 flex flex-col gap-2.5 border-b border-line p-3.5">
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-crimson/15 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="font-display text-lg font-semibold text-ivory">
               Commits ({moves.length})
             </h2>
-            <span className="text-sm font-mono text-ash">
+            <span className="text-sm font-mono text-ash/80">
               {currentIndex === 0
                 ? "Position: Start"
                 : `Move ${currentIndex} of ${moves.length}`}
@@ -139,7 +139,7 @@ export function MoveList({
               <button
                 type="button"
                 onClick={() => onSelectMove(worstMovePosition)}
-                className="px-2 py-1 rounded-md bg-blood/10 hover:bg-blood/30 border border-blood/60 text-blood-text hover:text-ivory text-sm font-semibold transition cursor-pointer"
+                className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-sm font-semibold transition cursor-pointer"
                 title={`Jump to worst move (Move ${worstMovePosition})`}
               >
                 Jump to worst
@@ -150,8 +150,8 @@ export function MoveList({
               onClick={() => setShowLegend((prev) => !prev)}
               className={`px-2 py-1 rounded-md border text-sm font-semibold transition cursor-pointer ${
                 showLegend
-                  ? "bg-blood/10 border-blood text-ivory"
-                  : "bg-raised hover:bg-blood/10 border-line hover:border-blood/60 text-ivory hover:text-ivory"
+                  ? "bg-crimson/15 border-crimson/50 text-ivory"
+                  : "bg-white/3 hover:bg-crimson/10 border-crimson/20 hover:border-crimson/45 text-ivory/80 hover:text-ivory"
               }`}
               aria-expanded={showLegend}
             >
@@ -167,8 +167,8 @@ export function MoveList({
             onClick={() => setFilterMode("all")}
             className={`px-2.5 py-1 rounded-md text-sm font-medium transition cursor-pointer ${
               activeFilter === "all"
-                ? "bg-blood/10 text-ivory border border-blood"
-                : "bg-raised text-ash border border-line hover:bg-blood/10 hover:text-ivory"
+                ? "bg-crimson/15 text-ivory border border-crimson/50"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory"
             }`}
           >
             All ({moves.length})
@@ -184,10 +184,10 @@ export function MoveList({
             }
             className={`px-2.5 py-1 rounded-md text-sm font-medium transition ${
               activeFilter === "issues"
-                ? "bg-amber/10 text-amber border border-amber/30 cursor-pointer"
+                ? "bg-amber-500/15 text-amber-300 border border-amber-500/40 cursor-pointer"
                 : issueCount === 0
-                ? "bg-raised text-ash border border-line cursor-not-allowed"
-                : "bg-raised text-ash border border-line hover:bg-blood/10 hover:text-ivory cursor-pointer"
+                ? "bg-white/2 text-ash/45 border border-crimson/10 cursor-not-allowed"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory cursor-pointer"
             }`}
           >
             Issues ({issueCount})
@@ -197,8 +197,8 @@ export function MoveList({
         {/* Explanation budget */}
         {explainEnabled && (
           <div
-            className={`flex items-center gap-1.5 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-night ${
-              left === 1 ? "border-amber/30 text-amber" : "border-line text-ash"
+            className={`flex items-center gap-1.5 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
+              left === 1 ? "border-amber-500/30 text-amber-200/90" : "border-crimson/12 text-ash"
             }`}
           >
             <SparkleIcon />
@@ -212,7 +212,7 @@ export function MoveList({
               role="img"
               aria-label={EXPLAIN_LIMIT_HELP}
               title={EXPLAIN_LIMIT_HELP}
-              className="ml-auto inline-flex rounded-full text-ash hover:text-ivory focus-visible:text-ivory focus-visible:outline focus-visible:outline-blood-text cursor-help"
+              className="ml-auto inline-flex rounded-full text-ash/70 hover:text-ivory focus-visible:text-ivory focus-visible:outline focus-visible:outline-crimson/60 cursor-help"
             >
               <InfoIcon />
             </span>
@@ -247,8 +247,8 @@ export function MoveList({
             ref={currentIndex === 0 ? activeItemRef : null}
             className={`rounded-lg border transition ${
               currentIndex === 0
-                ? "bg-blood/10 border-blood"
-                : "border-transparent hover:bg-raised hover:border-line"
+                ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
             }`}
           >
             <button
@@ -260,7 +260,7 @@ export function MoveList({
                 className={
                   currentIndex === 0
                     ? "font-bold text-ivory"
-                    : "text-ivory font-medium"
+                    : "text-ivory/80 font-medium"
                 }
               >
                 PR Overview (Initial State)
@@ -272,7 +272,7 @@ export function MoveList({
 
         {/* Moves */}
         {filteredMoves.length === 0 ? (
-          <div className="py-8 text-center text-sm text-ash">
+          <div className="py-8 text-center text-sm text-ash/80">
             No issues in this PR.
           </div>
         ) : (
@@ -297,8 +297,8 @@ export function MoveList({
                 ref={isSelected ? activeItemRef : null}
                 className={`rounded-lg border transition ${
                   isSelected
-                    ? "bg-blood/10 border-blood"
-                    : "border-transparent hover:bg-raised hover:border-line"
+                    ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                    : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 px-3.5 py-3">
@@ -313,8 +313,8 @@ export function MoveList({
                       <span
                         className={`font-mono text-sm shrink-0 pt-0.5 ${
                           isSelected
-                            ? "text-blood-text font-bold"
-                            : "text-ash"
+                            ? "text-crimson-hover font-bold"
+                            : "text-ash/70"
                         }`}
                       >
                         {movePosition}.
@@ -323,7 +323,7 @@ export function MoveList({
                         className={`text-sm leading-snug line-clamp-2 ${
                           isSelected
                             ? "font-bold text-ivory"
-                            : "font-medium text-ivory"
+                            : "font-medium text-ivory/85"
                         }`}
                       >
                         {m.commitMessage}
@@ -340,7 +340,7 @@ export function MoveList({
                         onClick={() => toggleExpand(movePosition)}
                         aria-expanded={isExpanded}
                         title="Why this grade"
-                        className="text-sm font-medium px-1.5 py-0.5 rounded transition text-ash hover:text-ivory hover:bg-blood/10 cursor-pointer"
+                        className="text-sm font-medium px-1.5 py-0.5 rounded transition text-ash hover:text-ivory hover:bg-crimson/15 cursor-pointer"
                       >
                         {isExpanded ? "Hide ▴" : "Why ▾"}
                       </button>
@@ -355,7 +355,7 @@ export function MoveList({
                     onClick={() => copySha(m.commitSha)}
                     title={`Copy full SHA ${m.commitSha}`}
                     aria-label={`Copy commit SHA ${shortSha}`}
-                    className="inline-flex items-center gap-1 font-mono text-ivory hover:text-ivory bg-raised hover:bg-blood/10 border border-transparent hover:border-blood/60 px-1.5 py-0.5 rounded transition cursor-pointer"
+                    className="inline-flex items-center gap-1 font-mono text-ivory/80 hover:text-ivory bg-white/5 hover:bg-crimson/12 border border-transparent hover:border-crimson/35 px-1.5 py-0.5 rounded transition cursor-pointer"
                   >
                     {copiedSha === m.commitSha ? "Copied!" : shortSha}
                     {copiedSha !== m.commitSha && <CopyIcon />}
@@ -365,12 +365,12 @@ export function MoveList({
                   </span>
                   {diff.lines.length > 0 && (
                     <span className="font-mono">
-                      <span className="text-green">+{diff.additions}</span>{" "}
-                      <span className="text-blood-text">−{diff.deletions}</span>
+                      <span className="text-emerald-400">+{diff.additions}</span>{" "}
+                      <span className="text-rose-400">−{diff.deletions}</span>
                     </span>
                   )}
                   <span
-                    className="font-mono text-sm text-ash bg-night border border-line px-1.5 py-0.5 rounded"
+                    className="font-mono text-sm text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
                     title="Board move for this commit"
                   >
                     {moveNotation(m.fen, m.san)}
@@ -380,24 +380,24 @@ export function MoveList({
                 {/* Peek at an unselected commit's grade */}
                 {showPeek && (
                   <div className="rv-inset mx-3.5 mb-3 p-2.5 text-base flex flex-col gap-1.5">
-                    <p className="text-ivory leading-relaxed">
+                    <p className="text-ivory/80 leading-relaxed">
                       <span className="font-semibold text-ivory">Why {m.label}: </span>
                       {displayReason}
                     </p>
                     {displayBestMove && (
-                      <p className="text-green leading-relaxed">
+                      <p className="text-emerald-300 leading-relaxed">
                         <span className="font-semibold">Suggested fix: </span>
                         {displayBestMove}
                       </p>
                     )}
                     {ai ? (
-                      <p className="text-ash text-xs mt-0.5">AI explanation</p>
+                      <p className="text-ash/60 text-xs mt-0.5">AI explanation</p>
                     ) : (
                       explainEnabled && (
                         <button
                           type="button"
                           onClick={() => onSelectMove(movePosition)}
-                          className="self-start text-sm font-medium text-blood-text hover:text-ivory hover:underline cursor-pointer"
+                          className="self-start text-sm font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
                         >
                           Open this commit for an AI explanation →
                         </button>

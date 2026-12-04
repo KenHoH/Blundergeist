@@ -107,3 +107,10 @@ Diff and status colors (separate from the brand reds):
 - Whether files start expanded. Default: all expanded; large files (>400 lines)
   start collapsed.
 - Check the results in the browser at 1440px and 768px.
+
+## Update (after review): colors reverted
+At the user's request the color changes were reverted to the original palette
+(`ink`, `ivory`, `ash`, `crimson*`, `ember`, plus the Tailwind hues). The type
+scale, Cinzel headings, and diff popup layout stay. The diff popup uses the
+original palette's colors (rose/emerald rows, crimson borders). The theme guard
+now only enforces the 12px text floor.
