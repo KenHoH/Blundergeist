@@ -188,8 +188,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    // v6: move diffs carry "diff --git" file headers (file names in the diff popup).
-    const payloadKey = `review:v6:${keyBase}:${headSha}`;
+    // v7: each commit is one White move; ReviewMove.reply holds Black's reply.
+    const payloadKey = `review:v7:${keyBase}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -360,6 +360,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         fromSquare: chess.fromSquare,
         toSquare:   chess.toSquare,
         soundType:  chess.soundType,
+        reply:      chess.reply,
       };
     });
 
