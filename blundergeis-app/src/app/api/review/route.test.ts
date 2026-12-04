@@ -121,7 +121,20 @@ describe("POST /api/review", () => {
     expect(body.moves[0].codeSnippet).toBe("@@ -1,2 +1,2 @@\n-oldLine\n+newLine");
     expect(body.moves[1].codeSnippet).toBe("@@ -10,1 +10,2 @@\n+addedLine");
     expect(body.moves[2].codeSnippet).toBeUndefined();
-    expect(redisGetMock).toHaveBeenCalledWith("review:v6:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v7:acme:app:7:head123");
+  });
+
+  it("makes every commit a White move with Black's reply, ending on White's mate for a passing PR", async () => {
+    const { POST } = await import("./route");
+    const body = await (await POST(reviewRequest())).json();
+
+    expect(body.outcome).toBe("white_win");
+    body.moves.forEach((m: { fen: string }) => expect(m.fen.split(" ")[1]).toBe("b"));
+    expect(body.moves[0].reply).toMatchObject({ san: expect.any(String), fen: expect.any(String) });
+    expect(body.moves[1].reply).toBeDefined();
+    const last = body.moves[body.moves.length - 1];
+    expect(last.san.endsWith("#")).toBe(true);
+    expect(last.reply).toBeUndefined();
   });
 
   it("returns 404 and calls no GitHub PR API for a private repo", async () => {
@@ -166,7 +179,7 @@ describe("POST /api/review", () => {
 
     await POST(reviewRequest("https://github.com/Acme/App/pull/7"));
 
-    expect(redisGetMock).toHaveBeenCalledWith("review:v6:acme:app:7:head123");
+    expect(redisGetMock).toHaveBeenCalledWith("review:v7:acme:app:7:head123");
   });
 
   it("rejects a PR that still has fewer than 3 board moves after splitting (PR_TOO_SMALL)", async () => {

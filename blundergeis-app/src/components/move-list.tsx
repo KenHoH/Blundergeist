@@ -5,7 +5,7 @@ import { ReviewMove, MoveLabel } from "../types/review";
 import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
 import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
 import { ISSUE_LABELS } from "@/lib/review-verdict";
-import { moveNotation } from "@/lib/chess/notation";
+import { commitNotation } from "@/lib/chess/notation";
 import { ExplainMeter, explainSummary, EXPLAIN_RESET_NOTE } from "./explain-meter";
 
 export interface MoveListProps {
@@ -382,9 +382,9 @@ export function MoveList({
                   )}
                   <span
                     className="font-mono text-sm text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
-                    title="Board move for this commit"
+                    title="This commit's White move and Black's reply"
                   >
-                    {moveNotation(m.fen, m.san)}
+                    {commitNotation(m)}
                   </span>
                 </div>
 

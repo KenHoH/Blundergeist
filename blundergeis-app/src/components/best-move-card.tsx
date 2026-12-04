@@ -5,7 +5,7 @@ import { ReviewMove, MoveLabel, GameReviewPayload } from "../types/review";
 import { CommitDiffModal } from "./commit-diff-modal";
 import { parseDiffByFile } from "./commit-diff-modal";
 import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
-import { moveNotation } from "@/lib/chess/notation";
+import { commitNotation } from "@/lib/chess/notation";
 import { ExplainMeter, explainButtonLabel, EXPLAIN_RESET_NOTE } from "./explain-meter";
 import {
   ISSUE_LABELS,
@@ -358,9 +358,9 @@ function CommitCard({
         <MoveBadge label={move.label} />
         <span
           className="rv-inset font-mono text-sm text-ash px-1.5 py-0.5 rounded"
-          title="Board move for this commit"
+          title="This commit's White move and Black's reply"
         >
-          {moveNotation(move.fen, move.san)}
+          {commitNotation(move)}
         </span>
       </div>
 

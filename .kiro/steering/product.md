@@ -40,6 +40,7 @@ The board reads these labels and maps them to move types, but the pieces don't e
 ## Chess Game Generation
 
 - Pre-made game library matched to commit count and outcome
+- Each commit is one White move; Black replies as the codebase and is never graded
 - Each label maps to a move type (blunder → punished move, brilliant → brilliant move, plain → developing move)
 - Ending determined by PR outcome:
   - Failed CI → black checkmates

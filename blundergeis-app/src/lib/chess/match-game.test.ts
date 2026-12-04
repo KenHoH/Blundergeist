@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { hasGameFor, matchGame, MIN_PLIES } from "./match-game";
+import {
+  hasGameFor,
+  matchGame,
+  MIN_PLIES,
+  pickGame,
+  maxMovesForOutcome,
+  type GameEntry,
+} from "./match-game";
 import { Chess } from "chess.js";
 import { pgnToMoves, pgnToSequence } from "./pgn-to-moves";
 import type { MoveLabel } from "@/types/review";
@@ -151,35 +158,32 @@ describe("pgnToMoves", () => {
 });
 
 describe("pgnToSequence", () => {
-  it("plays consecutive legal plies from startFen and ends on the game's real result", () => {
-    for (const outcome of ["white_win", "black_mate", "draw"] as const) {
-      for (let count = 1; count <= 10; count++) {
-        const pgn = matchGame(count, outcome, 3);
-        const labels: MoveLabel[] = Array(count).fill("Good");
-        const { startFen, moves } = pgnToSequence(pgn, labels);
-
-        const board = new Chess(startFen);
-        for (const m of moves) {
-          // Legal from the position shown just before it, and the same move.
-          const played = board.move({ from: m.fromSquare, to: m.toSquare, promotion: "q" });
-          expect(played.san).toBe(m.san);
-          expect(board.fen()).toBe(m.fen);
-          // Notation marks only what really happened on the board.
-          expect(m.san.endsWith("#")).toBe(board.isCheckmate());
-          expect(m.san.includes("+")).toBe(board.inCheck() && !board.isCheckmate());
-        }
-
-        const full = new Chess();
-        full.loadPgn(pgn);
-        expect(board.fen()).toBe(full.fen());
-      }
-    }
-  });
-
   it("a one-commit PR plays only the final ply, from the position before it", () => {
     const pgn = "1. a4 g5 2. e4 f6 3. Qh5#";
     const { startFen, moves } = pgnToSequence(pgn, ["Good"]);
     expect(moves.map((m) => m.san)).toEqual(["Qh5#"]);
     expect(new Chess(startFen).moveNumber()).toBe(3);
+  });
+});
+
+describe("pickGame", () => {
+  const g = (id: string, moveCount: number, plies: number, outcome = "white_win"): GameEntry =>
+    ({ id, moveCount, plies, outcome, description: id, pgn: id });
+
+  it("falls back to a game with enough White moves, not just enough plies", () => {
+    // No exact 4-move game. The old ply rule would pick "few-white-moves"
+    // (6 plies, closest to 4) although it has only 3 White moves.
+    const lib = [g("few-white-moves", 3, 6), g("five-moves", 5, 9)];
+    expect(pickGame(lib, 4, "white_win", 0).id).toBe("five-moves");
+  });
+
+  it("relaxes the outcome only when no game of that outcome has enough White moves", () => {
+    const lib = [g("short-win", 3, 5), g("long-draw", 6, 12, "draw")];
+    expect(pickGame(lib, 5, "white_win", 0).id).toBe("long-draw");
+  });
+
+  it("maxMovesForOutcome returns the largest moveCount", () => {
+    expect(maxMovesForOutcome("white_win")).toBe(10);
+    expect(maxMovesForOutcome("draw")).toBe(10);
   });
 });

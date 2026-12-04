@@ -1,6 +1,6 @@
 "use client";
 
-import { moveNotation } from "@/lib/chess/notation";
+import { commitNotation } from "@/lib/chess/notation";
 
 import React, { useState } from "react";
 import { ReviewMove } from "@/types/review";
@@ -35,7 +35,7 @@ export function EvalSparkline({
       index: i + 1,
       score: Math.max(-10, Math.min(10, m.evalScore)),
       label: m.label,
-      san: moveNotation(m.fen, m.san),
+      san: commitNotation(m),
     })),
   ];
 

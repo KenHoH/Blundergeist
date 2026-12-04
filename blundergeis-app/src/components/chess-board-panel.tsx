@@ -11,6 +11,7 @@ export interface ChessBoardPanelProps {
   fen: string;
   evalScore: number;
   lastMove?: { from: string; to: string } | null;
+  replyMove?: { from: string; to: string } | null;
   onPieceDrop?: (sourceSquare: string, targetSquare: string) => boolean;
   getPossibleMoves?: (square: string) => string[];
   boardWidth?: number;
@@ -31,6 +32,7 @@ export function ChessBoardPanel({
   fen,
   evalScore,
   lastMove,
+  replyMove,
   onPieceDrop,
   getPossibleMoves,
   boardWidth = 480,
@@ -133,6 +135,7 @@ export function ChessBoardPanel({
           theme={theme}
           animationDuration={350}
           lastMove={lastMove}
+          replyMove={replyMove}
           getPossibleMoves={getPossibleMoves}
           darkSquareColor={colors.dark}
           lightSquareColor={colors.light}
