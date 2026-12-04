@@ -85,12 +85,21 @@ describe("PrInputForm", () => {
     expect(input().getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("offers two example PRs that review successfully, with different endings", () => {
+    // vercel/next.js#62005: merged, White wins. vercel/next.js#102821: closed
+    // with failing CI, Black mates. Both are closed, so their results don't change.
+    const labels = Array.from(container.querySelectorAll("button"))
+      .map((b) => b.textContent?.trim() ?? "")
+      .filter((t) => t.includes("#"));
+    expect(labels).toEqual(["vercel/next.js#62005", "vercel/next.js#102821"]);
+  });
+
   it("example links fill the input without submitting", () => {
     const example = Array.from(container.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("facebook/react#28100")
+      b.textContent?.includes("vercel/next.js#62005")
     )!;
     act(() => example.click());
-    expect(input().value).toBe(PR_URL);
+    expect(input().value).toBe("https://github.com/vercel/next.js/pull/62005");
     expect(push).not.toHaveBeenCalled();
   });
 });

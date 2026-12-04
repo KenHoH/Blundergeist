@@ -20,7 +20,6 @@ export interface ChessBoardPanelProps {
   currentIndex?: number;
   totalMoves?: number;
   isPlaying?: boolean;
-  onSelectMove?: (index: number) => void;
   onFirst?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
@@ -41,7 +40,6 @@ export function ChessBoardPanel({
   currentIndex = 0,
   totalMoves = 0,
   isPlaying = false,
-  onSelectMove,
   onFirst,
   onPrev,
   onNext,
@@ -193,7 +191,6 @@ export function ChessBoardPanel({
         <EvalSparkline
           moves={moves}
           currentIndex={currentIndex}
-          onSelectMove={onSelectMove}
         />
       )}
     </div>
