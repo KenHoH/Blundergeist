@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Crimson_Pro, Geist, Geist_Mono } from "next/font/google";
+import { Cinzel, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PumpkinIntro } from "@/components/pumpkin-intro";
 import { PUMPKIN_INTRO_BOOT_SCRIPT } from "@/components/pumpkin-intro-boot";
@@ -8,8 +8,8 @@ import { AnalysisLoadingScreen } from "@/components/analysis-loading-screen";
 // globals.css maps --font-sans / --font-mono to these variables.
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
-// Display serif for the landing hero's name and tagline (font-display).
-const crimsonPro = Crimson_Pro({ subsets: ["latin"], variable: "--font-crimson-pro" });
+// Engraved gothic serif for headings and popup titles (font-display).
+const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-cinzel" });
 
 export const metadata: Metadata = {
   title: "BlunderGeist",
@@ -24,7 +24,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${crimsonPro.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} h-full antialiased`}
       // The intro boot script sets data-intro on <html> before hydration.
       suppressHydrationWarning
     >
