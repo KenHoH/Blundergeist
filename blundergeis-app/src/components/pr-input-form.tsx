@@ -34,8 +34,10 @@ export function parsePrInput(input: string): ParsedPr | null {
 }
 
 const EXAMPLES = [
-  { label: "facebook/react#28100", url: "https://github.com/facebook/react/pull/28100" },
-  { label: "vercel/next.js#62000", url: "https://github.com/vercel/next.js/pull/62000" },
+  // Both are closed, so their reviews don't change: 62005 is merged (White
+  // wins), 102821 was closed with failing CI (Black mates).
+  { label: "vercel/next.js#62005", url: "https://github.com/vercel/next.js/pull/62005" },
+  { label: "vercel/next.js#102821", url: "https://github.com/vercel/next.js/pull/102821" },
 ];
 
 function GitHubMark({ className = "h-4 w-4" }: { className?: string }) {

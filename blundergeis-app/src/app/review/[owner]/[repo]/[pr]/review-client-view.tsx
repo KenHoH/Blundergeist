@@ -429,7 +429,6 @@ function ReviewDashboard({
     lastBoardMove,
     replyBoardMove,
     isPlaying,
-    goToMove,
     nextMove,
     prevMove,
     firstMove,
@@ -575,7 +574,6 @@ function ReviewDashboard({
               currentIndex={currentIndex}
               totalMoves={payload.moves.length}
               isPlaying={isPlaying}
-              onSelectMove={goToMove}
               onFirst={firstMove}
               onPrev={prevMove}
               onNext={nextMove}
@@ -595,14 +593,13 @@ function ReviewDashboard({
             explainEnabled={explainEnabled}
           />
 
-          {/* Scrubbable Commit List */}
+          {/* Commit list: follows the board; it doesn't move it */}
           <MoveList
             moves={payload.moves}
             currentIndex={currentIndex}
             repo={payload.repo}
             explain={explain}
             explainEnabled={explainEnabled}
-            onSelectMove={goToMove}
           />
         </div>
       </div>

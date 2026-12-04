@@ -3,7 +3,7 @@
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import { ReviewMove, MoveLabel } from "../types/review";
 import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
-import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
+import { MAX_EXPLANATIONS, type ExplainBudgetState, type ExplainStatus } from "@/hooks/use-explain-budget";
 import { ISSUE_LABELS } from "@/lib/review-verdict";
 import { commitNotation } from "@/lib/chess/notation";
 import { ExplainMeter, explainSummary, EXPLAIN_RESET_NOTE } from "./explain-meter";
@@ -16,7 +16,6 @@ export interface MoveListProps {
   explain: ExplainBudgetState;
   /** False in demo mode: explanations can't be requested. */
   explainEnabled: boolean;
-  onSelectMove: (index: number) => void;
 }
 
 type FilterMode = "all" | "issues";
@@ -37,7 +36,6 @@ export function MoveList({
   currentIndex,
   explain,
   explainEnabled,
-  onSelectMove,
 }: MoveListProps) {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLDivElement | null>(null);
@@ -115,6 +113,18 @@ export function MoveList({
     }
   }, [currentIndex, activeFilter]);
 
+  // The list follows the board; it never moves it. "Jump to worst" opens the
+  // worst commit's details here and scrolls to it, leaving the board alone.
+  const jumpToWorst = () => {
+    if (worstMovePosition === null) return;
+    if (worstMovePosition !== currentIndex) {
+      setExpandedPositions((prev) => ({ ...prev, [worstMovePosition]: true }));
+    }
+    const container = listContainerRef.current;
+    const row = container?.querySelector<HTMLElement>(`[data-move-position="${worstMovePosition}"]`);
+    if (container && row) container.scrollTo({ top: row.offsetTop - 8, behavior: "smooth" });
+  };
+
   const toggleExpand = (pos: number) => {
     setExpandedPositions((prev) => ({ ...prev, [pos]: !prev[pos] }));
   };
@@ -139,9 +149,9 @@ export function MoveList({
             {worstMovePosition !== null && (
               <button
                 type="button"
-                onClick={() => onSelectMove(worstMovePosition)}
+                onClick={jumpToWorst}
                 className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-sm font-semibold transition cursor-pointer"
-                title={`Jump to worst move (Move ${worstMovePosition})`}
+                title={`Show the worst commit (Move ${worstMovePosition}) in the list`}
               >
                 Jump to worst
               </button>
@@ -250,14 +260,10 @@ export function MoveList({
             className={`rounded-lg border transition ${
               currentIndex === 0
                 ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
-                : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
+                : "border-transparent"
             }`}
           >
-            <button
-              type="button"
-              onClick={() => onSelectMove(0)}
-              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-sm cursor-pointer"
-            >
+            <div className="w-full min-h-[46px] px-3.5 py-3 flex items-center justify-between text-sm">
               <span
                 className={
                   currentIndex === 0
@@ -268,7 +274,7 @@ export function MoveList({
                 PR Overview (Initial State)
               </span>
               <span className="font-mono text-sm text-ash">start</span>
-            </button>
+            </div>
           </div>
         )}
 
@@ -297,19 +303,16 @@ export function MoveList({
               <div
                 key={`${m.commitSha}-${movePosition}`}
                 ref={isSelected ? activeItemRef : null}
+                data-move-position={movePosition}
                 className={`rounded-lg border transition ${
                   isSelected
                     ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
-                    : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
+                    : "border-transparent"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 px-3.5 py-3">
-                  {/* Selects the commit: its message is the primary label */}
-                  <button
-                    type="button"
-                    onClick={() => onSelectMove(movePosition)}
-                    className="flex-1 min-w-0 text-left flex flex-col gap-1.5 cursor-pointer"
-                  >
+                  {/* The commit's message. Not clickable: the board controls move the board. */}
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     {/* Commit Message (Primary) */}
                     <div className="flex items-start gap-2 min-w-0">
                       <span
@@ -331,7 +334,7 @@ export function MoveList({
                         {m.commitMessage}
                       </span>
                     </div>
-                  </button>
+                  </div>
 
                   {/* Right side: grade, and Why for rows that aren't selected */}
                   <div className="shrink-0 flex flex-col items-end gap-1.5">
@@ -405,13 +408,11 @@ export function MoveList({
                       <p className="text-ash/60 text-xs mt-0.5">AI explanation</p>
                     ) : (
                       explainEnabled && (
-                        <button
-                          type="button"
-                          onClick={() => onSelectMove(movePosition)}
-                          className="self-start text-sm font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
-                        >
-                          Open this commit for an AI explanation →
-                        </button>
+                        <PeekExplain
+                          status={explained}
+                          left={left}
+                          onRequest={() => void explain.requestExplanation(m.commitSha)}
+                        />
                       )
                     )}
                   </div>
@@ -451,5 +452,45 @@ function CopyIcon() {
       <rect x="9" y="9" width="12" height="12" rx="2" />
       <path d="M5 15V5a2 2 0 0 1 2-2h10" />
     </svg>
+  );
+}
+
+/** Asks the AI about one commit from its row, without moving the board. */
+function PeekExplain({
+  status,
+  left,
+  onRequest,
+}: {
+  status: ExplainStatus | undefined;
+  left: number;
+  onRequest: () => void;
+}) {
+  if (status?.state === "loading") {
+    return (
+      <button type="button" disabled aria-busy className="self-start text-sm font-medium text-ash">
+        Asking the AI…
+      </button>
+    );
+  }
+  if (left === 0) {
+    return <p className="text-sm text-ash/80">No AI explanations left for this PR.</p>;
+  }
+  const error =
+    status?.state === "error"
+      ? status.message
+      : status?.state === "rate_limited"
+      ? "The AI is busy. Try again in a moment; this didn't use an explanation."
+      : null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onRequest}
+        className="self-start text-sm font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
+      >
+        Explain this commit with AI →
+      </button>
+      {error && <p className="text-sm text-rose-400">{error}</p>}
+    </>
   );
 }
