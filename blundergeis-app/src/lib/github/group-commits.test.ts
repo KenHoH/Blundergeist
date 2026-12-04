@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { groupCommits } from "./group-commits";
+import { parseDiffByFile } from "@/components/commit-diff-modal";
 import type { NormalizedCommit } from "@/types/github";
 
 function makeCommit(
@@ -141,6 +142,52 @@ describe("groupCommits", () => {
     };
 
     const moves = groupCommits(commits);
-    expect(moves[1].combinedDiff).toBe("@@ -1,3 +1,3 @@\n-old\n+new");
+    expect(moves[1].combinedDiff).toBe("diff --git a/src/large.ts b/src/large.ts\n@@ -1,3 +1,3 @@\n-old\n+new");
+  });
+
+  // The diff popup reads file names from "diff --git" headers; GitHub's
+  // per-file patches have none, so grouping must add them.
+  describe("names each file in combinedDiff", () => {
+    const paths = (diff: string) => parseDiffByFile(diff).map((f) => [f.path, f.status, f.previousPath]);
+
+    it("one commit per move, several files", () => {
+      const moves = groupCommits([makeCommit("c0", 2), makeCommit("c1", 2), makeCommit("c2", 2)]);
+      expect(paths(moves[0].combinedDiff)).toEqual([
+        ["src/file0.ts", "modified", null],
+        ["src/file1.ts", "modified", null],
+      ]);
+      expect(parseDiffByFile(moves[0].combinedDiff)[0].additions).toBe(1);
+    });
+
+    it("split by file", () => {
+      const moves = groupCommits([makeCommit("s0", 3)]);
+      expect(moves.map((m) => paths(m.combinedDiff))).toEqual([
+        [["src/file0.ts", "modified", null]],
+        [["src/file1.ts", "modified", null]],
+        [["src/file2.ts", "modified", null]],
+      ]);
+    });
+
+    it("split by hunk keeps the file name on every hunk", () => {
+      const c = makeCommit("h0", 1);
+      c.files[0].patch = "@@ -1,1 +1,1 @@\n-a\n+b\n@@ -9,1 +9,1 @@\n-c\n+d";
+      const moves = groupCommits([c]);
+      expect(moves.length).toBe(2);
+      for (const m of moves) expect(paths(m.combinedDiff)).toEqual([["src/file0.ts", "modified", null]]);
+    });
+
+    it("added, removed, and renamed files carry their status", () => {
+      const c = makeCommit("r0", 3);
+      c.files[0].status = "added";
+      c.files[1].status = "removed";
+      c.files[2].status = "renamed";
+      c.files[2].previousPath = "src/old.ts";
+      const moves = groupCommits([c, makeCommit("r1", 1), makeCommit("r2", 1)]);
+      expect(paths(moves[0].combinedDiff)).toEqual([
+        ["src/file0.ts", "added", null],
+        ["src/file1.ts", "removed", null],
+        ["src/file2.ts", "renamed", "src/old.ts"],
+      ]);
+    });
   });
 });

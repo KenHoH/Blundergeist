@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { FileDiffSection, fileAnchorId } from "./commit-diff-file";
+import { FileDiffSection, fileAnchorId, fileLabel } from "./commit-diff-file";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -308,10 +308,10 @@ export function CommitDiffModal({
                     <a
                       href={`#${fileAnchorId(idx)}`}
                       onClick={(e) => jumpTo(e, idx)}
-                      title={file.path}
+                      title={fileLabel(file, idx)}
                       className="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1 font-mono text-sm text-ivory hover:border-blood focus-visible:outline-2 focus-visible:outline-blood-text"
                     >
-                      {file.path.split("/").pop()}
+                      {file.path ? file.path.split("/").pop() : `File ${idx + 1}`}
                       <span className="text-green">+{file.additions}</span>
                       <span className="text-blood-text">−{file.deletions}</span>
                     </a>

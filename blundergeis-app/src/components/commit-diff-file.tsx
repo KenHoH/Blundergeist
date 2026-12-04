@@ -14,6 +14,12 @@ export function fileAnchorId(index: number): string {
   return `diff-file-${index}`;
 }
 
+/** Display name for a file. Reviews cached before diffs carried file headers have no path. */
+export function fileLabel(file: FileDiff, index: number): string {
+  if (!file.path) return `File ${index + 1} (name unavailable)`;
+  return file.previousPath ? `${file.previousPath} → ${file.path}` : file.path;
+}
+
 const STATUS: Record<FileStatus, { label: string; className: string }> = {
   added: { label: "Added", className: "bg-green/10 text-green border-green/30" },
   modified: { label: "Modified", className: "bg-blue/10 text-blue border-blue/30" },
@@ -53,9 +59,10 @@ export function FileDiffSection({
   const status = STATUS[file.status];
   const bodyId = `${fileAnchorId(index)}-body`;
   const rows = collapsed ? [] : numberDiffRows(parseUnifiedDiff(file.patch));
+  const label = fileLabel(file, index);
 
   return (
-    <section id={fileAnchorId(index)} aria-label={file.path} className="rounded-lg border border-line bg-night">
+    <section id={fileAnchorId(index)} aria-label={label} className="rounded-lg border border-line bg-night">
       <header
         className={`sticky top-0 z-10 flex items-center gap-3 bg-raised px-3 py-2 ${
           collapsed ? "rounded-lg" : "rounded-t-lg border-b border-line"
@@ -66,7 +73,7 @@ export function FileDiffSection({
           onClick={onToggle}
           aria-expanded={!collapsed}
           aria-controls={bodyId}
-          aria-label={collapsed ? `Expand ${file.path}` : `Collapse ${file.path}`}
+          aria-label={collapsed ? `Expand ${label}` : `Collapse ${label}`}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ash hover:bg-surface hover:text-ivory focus-visible:outline-2 focus-visible:outline-blood-text"
         >
           <svg
@@ -85,8 +92,8 @@ export function FileDiffSection({
         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${status.className}`}>
           {status.label}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-sm text-ivory" title={file.path}>
-          {file.previousPath ? `${file.previousPath} → ${file.path}` : file.path}
+        <span className="min-w-0 flex-1 truncate font-mono text-sm text-ivory" title={label}>
+          {label}
         </span>
         <span className="shrink-0 font-mono text-sm">
           <span className="text-green">+{file.additions}</span>{" "}

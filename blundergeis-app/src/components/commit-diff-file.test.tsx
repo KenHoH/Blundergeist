@@ -51,6 +51,11 @@ describe("FileDiffSection", () => {
     expect(container.querySelector("header")!.textContent).toContain("Renamed");
   });
 
+  it("file without a name (older cached diff) shows a fallback label", () => {
+    render(<FileDiffSection file={{ ...MODIFIED, path: "" }} index={1} collapsed={false} onToggle={() => {}} />);
+    expect(container.querySelector("header")!.textContent).toContain("File 2 (name unavailable)");
+  });
+
   it("collapsed hides rows", () => {
     render(<FileDiffSection file={MODIFIED} index={0} collapsed onToggle={() => {}} />);
     expect(container.querySelectorAll("[data-diff-row]").length).toBe(0);
