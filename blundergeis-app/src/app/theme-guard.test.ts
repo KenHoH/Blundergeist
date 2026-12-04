@@ -9,7 +9,6 @@ const SCOPE = [
   "src/app/review/[owner]/[repo]/[pr]/page.tsx",
   "src/app/review/[owner]/[repo]/[pr]/review-client-view.tsx",
   "src/components/landing-sections.tsx",
-  "src/components/hero-preview.tsx",
   "src/components/pr-input-form.tsx",
   "src/components/best-move-card.tsx",
   "src/components/move-list.tsx",

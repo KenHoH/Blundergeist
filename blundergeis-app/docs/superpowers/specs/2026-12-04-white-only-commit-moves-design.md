@@ -63,6 +63,11 @@ end, check or capture before the last ply).
    (`src/mocks/sample-review.json`) and the landing-page sample
    (`src/components/hero-preview.tsx`) currently show commits as Black moves;
    both are rebuilt with White moves only.
+   *Follow-up:* `HeroPreview` turned out to be unused (removed from the
+   landing page in `5f2457a`), so it was deleted. The mock now tells one
+   story: `outcome: "black_mate"`, `ciSignal: "failing"`, game
+   `black-mate-08-1`, so the Blunder at commit 8 (merge without CI) is
+   answered by Black's `Qh4#`.
 
 ## Unchanged
 
