@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseUnifiedDiff, parseDiffByFile } from "./commit-diff-modal";
+import { parseUnifiedDiff, parseDiffByFile, numberDiffRows, defaultCollapsed } from "./commit-diff-modal";
+import type { FileDiff } from "./commit-diff-modal";
 import { getDiffStats } from "./best-move-card";
 
 // ---------------------------------------------------------------------------
@@ -210,5 +211,75 @@ describe("getDiffStats", () => {
     expect(stats.filesCount).toBe(1);
     expect(stats.additions).toBe(2);
     expect(stats.deletions).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// numberDiffRows
+// ---------------------------------------------------------------------------
+
+describe("numberDiffRows", () => {
+  const nums = (diff: string[]) =>
+    numberDiffRows(parseUnifiedDiff(diff.join("\n"))).map((r) => [r.kind, r.oldNo, r.newNo]);
+
+  it("numbers context, change, and addition rows from the hunk header", () => {
+    expect(
+      nums(["@@ -10,3 +10,4 @@", " keep", "-old", "+new", "+extra"]),
+    ).toEqual([
+      ["hunk-header", null, null],
+      ["context", 10, 10],
+      ["change", 11, 11],
+      ["addition", null, 12],
+    ]);
+  });
+
+  it("numbers a deletion-only hunk on the old side only", () => {
+    expect(nums(["@@ -5,2 +4,0 @@", "-a", "-b"])).toEqual([
+      ["hunk-header", null, null],
+      ["deletion", 5, null],
+      ["deletion", 6, null],
+    ]);
+  });
+
+  it("numbers an addition-only hunk on the new side only", () => {
+    expect(nums(["@@ -0,0 +1,2 @@", "+a", "+b"])).toEqual([
+      ["hunk-header", null, null],
+      ["addition", null, 1],
+      ["addition", null, 2],
+    ]);
+  });
+
+  it("resets numbering at each hunk header", () => {
+    const rows = nums(["@@ -1,1 +1,1 @@", " a", "@@ -40,1 +41,1 @@", " b"]);
+    expect(rows[3]).toEqual(["context", 40, 41]);
+  });
+
+  it("starts at 1/1 when rows come before any hunk header", () => {
+    expect(nums([" a"])).toEqual([["context", 1, 1]]);
+  });
+
+  it("keeps counting through a malformed hunk header without NaN", () => {
+    const rows = numberDiffRows(parseUnifiedDiff(["@@ -3,1 +3,1 @@", " a", "@@ bogus @@", " b"].join("\n")));
+    for (const r of rows) {
+      expect(Number.isNaN(r.oldNo)).toBe(false);
+      expect(Number.isNaN(r.newNo)).toBe(false);
+    }
+    expect([rows[3].oldNo, rows[3].newNo]).toEqual([4, 4]);
+  });
+});
+
+describe("defaultCollapsed", () => {
+  const file = (additions: number, deletions: number): FileDiff => ({
+    path: "a.ts",
+    previousPath: null,
+    status: "modified",
+    additions,
+    deletions,
+    patch: "",
+  });
+
+  it("collapses files with more than 400 changed lines", () => {
+    expect(defaultCollapsed(file(300, 101))).toBe(true);
+    expect(defaultCollapsed(file(300, 100))).toBe(false);
   });
 });

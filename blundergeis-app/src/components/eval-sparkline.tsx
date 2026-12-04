@@ -1,5 +1,7 @@
 "use client";
 
+import { moveNotation } from "@/lib/chess/notation";
+
 import React, { useState } from "react";
 import { ReviewMove } from "@/types/review";
 
@@ -33,7 +35,7 @@ export function EvalSparkline({
       index: i + 1,
       score: Math.max(-10, Math.min(10, m.evalScore)),
       label: m.label,
-      san: m.san,
+      san: moveNotation(m.fen, m.san),
     })),
   ];
 
@@ -62,13 +64,13 @@ export function EvalSparkline({
   const formatScore = (s: number) => (s > 0 ? `+${s.toFixed(1)}` : s.toFixed(1));
 
   return (
-    <div className="w-full rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 py-2 flex flex-col gap-1">
-      <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span className="font-semibold uppercase tracking-wider text-zinc-500">
+    <div className="rv-inset w-full rounded-xl px-3 py-2 flex flex-col gap-1">
+      <div className="flex items-center justify-between text-xs text-ash">
+        <span className="font-semibold uppercase tracking-[0.18em] text-ash/80">
           Advantage Graph
         </span>
         {displayPoint && (
-          <span className="font-mono text-zinc-300">
+          <span className="font-mono text-ivory/85">
             {displayPoint.index === 0
               ? "Start (0.0)"
               : `Commit ${displayPoint.index} · ${displayPoint.san} · ${formatScore(displayPoint.score)} (${displayPoint.label})`}
@@ -105,21 +107,21 @@ export function EvalSparkline({
           y={midY}
           width={plotW}
           height={plotH / 2}
-          fill="rgba(244,63,94,0.05)"
+          fill="rgba(201,22,36,0.06)"
           rx={2}
         />
 
         {/* Positive (Safe) area fill */}
         <path
           d={areaPath}
-          fill="rgba(244, 244, 245, 0.35)"
+          fill="rgba(241, 234, 230, 0.3)"
           clipPath="url(#eval-above-zero)"
         />
 
         {/* Negative (Risk) area fill */}
         <path
           d={areaPath}
-          fill="rgba(244, 63, 94, 0.38)"
+          fill="rgba(201, 22, 36, 0.45)"
           clipPath="url(#eval-below-zero)"
         />
 
@@ -129,7 +131,7 @@ export function EvalSparkline({
           y1={midY}
           x2={width - padX}
           y2={midY}
-          stroke="rgba(161, 161, 170, 0.35)"
+          stroke="rgba(164, 154, 152, 0.35)"
           strokeWidth={1}
           strokeDasharray="3 3"
         />
@@ -138,7 +140,7 @@ export function EvalSparkline({
         <path
           d={linePath}
           fill="none"
-          stroke="#e4e4e7"
+          stroke="#f1eae6"
           strokeWidth={1.75}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -151,7 +153,7 @@ export function EvalSparkline({
             y1={padY}
             x2={activePoint.x}
             y2={height - padY}
-            stroke="#10b981"
+            stroke="#dd2232"
             strokeWidth={1.25}
             strokeOpacity={0.75}
           />
@@ -164,9 +166,9 @@ export function EvalSparkline({
           const isMistake = pt.label === "Mistake";
           const isBrilliant = pt.label === "Brilliant";
 
-          let dotColor = "#a1a1aa";
-          if (isCurrent) dotColor = "#10b981";
-          else if (isBlunder) dotColor = "#f43f5e";
+          let dotColor = "#a49a98";
+          if (isCurrent) dotColor = "#f1eae6";
+          else if (isBlunder) dotColor = "#dd2232";
           else if (isMistake) dotColor = "#fb923c";
           else if (isBrilliant) dotColor = "#22d3ee";
 
@@ -187,7 +189,7 @@ export function EvalSparkline({
                 cy={pt.y}
                 r={radius}
                 fill={dotColor}
-                stroke="#09090b"
+                stroke={isCurrent ? "#dd2232" : "#050303"}
                 strokeWidth={1.2}
               />
             </g>

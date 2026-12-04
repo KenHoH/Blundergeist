@@ -3,21 +3,23 @@
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import { ReviewMove, MoveLabel } from "../types/review";
 import { MoveBadge, MOVE_LABEL_LEGEND, getDiffStats } from "./best-move-card";
-import { useExplainBudget, MAX_EXPLANATIONS } from "@/hooks/use-explain-budget";
+import { MAX_EXPLANATIONS, type ExplainBudgetState } from "@/hooks/use-explain-budget";
+import { ISSUE_LABELS } from "@/lib/review-verdict";
+import { moveNotation } from "@/lib/chess/notation";
+import { ExplainMeter, explainSummary, EXPLAIN_RESET_NOTE } from "./explain-meter";
 
 export interface MoveListProps {
   moves: ReviewMove[];
   currentIndex: number;
   repo?: string;
-  owner?: string;
-  prNumber?: number;
-  headSha?: string;
+  /** The page's explanation budget (shared with the selected commit's card). */
+  explain: ExplainBudgetState;
+  /** False in demo mode: explanations can't be requested. */
+  explainEnabled: boolean;
   onSelectMove: (index: number) => void;
 }
 
 type FilterMode = "all" | "issues";
-
-const ISSUE_LABELS = new Set<MoveLabel>(["Inaccuracy", "Mistake", "Blunder"]);
 
 const SEVERITY_RANK: Record<MoveLabel, number> = {
   Blunder: 3,
@@ -28,13 +30,13 @@ const SEVERITY_RANK: Record<MoveLabel, number> = {
   Brilliant: 0,
 };
 
+const SHORT_SHA = 7;
+
 export function MoveList({
   moves,
   currentIndex,
-  repo,
-  owner,
-  prNumber,
-  headSha,
+  explain,
+  explainEnabled,
   onSelectMove,
 }: MoveListProps) {
   const listContainerRef = useRef<HTMLDivElement | null>(null);
@@ -42,18 +44,14 @@ export function MoveList({
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [showLegend, setShowLegend] = useState(false);
   const [expandedPositions, setExpandedPositions] = useState<Record<number, boolean>>({});
+  const [copiedSha, setCopiedSha] = useState<string | null>(null);
+  const left = Math.max(0, MAX_EXPLANATIONS - explain.used);
 
-  // ── Explain budget ────────────────────────────────────────────────────
-  // Gracefully degrade when params are missing (e.g. mock/demo mode).
-  const explainEnabled = Boolean(owner && prNumber && headSha);
-  const budget = useExplainBudget({
-    owner:    owner ?? "",
-    repo:     repo?.split("/")[1] ?? repo ?? "",
-    prNumber: prNumber ?? 0,
-    headSha:  headSha ?? "",
-  });
-
-  const authorHandle = repo ? `@${repo.split("/")[0]}` : "@author";
+  const copySha = (sha: string) => {
+    navigator.clipboard?.writeText(sha).catch(() => {});
+    setCopiedSha(sha);
+    setTimeout(() => setCopiedSha((c) => (c === sha ? null : c)), 1500);
+  };
 
   const indexedMoves = useMemo(
     () =>
@@ -69,15 +67,19 @@ export function MoveList({
     [indexedMoves]
   );
 
+  // An empty filter can't be picked; drop back to All if it empties.
+  const activeFilter: FilterMode = issueCount === 0 ? "all" : filterMode;
+
   const filteredMoves = useMemo(() => {
-    if (filterMode === "issues") {
+    if (activeFilter === "issues") {
       return indexedMoves.filter(({ move }) => ISSUE_LABELS.has(move.label));
     }
     return indexedMoves;
-  }, [indexedMoves, filterMode]);
+  }, [indexedMoves, activeFilter]);
 
+  // Only meaningful when something was flagged.
   const worstMovePosition = useMemo(() => {
-    if (indexedMoves.length === 0) return null;
+    if (issueCount === 0) return null;
     let worst = indexedMoves[0];
     for (const item of indexedMoves) {
       const sevDiff =
@@ -90,7 +92,8 @@ export function MoveList({
       }
     }
     return worst.movePosition;
-  }, [indexedMoves]);
+  }, [indexedMoves, issueCount]);
+
 
   useEffect(() => {
     const container = listContainerRef.current;
@@ -110,24 +113,24 @@ export function MoveList({
         behavior: "smooth",
       });
     }
-  }, [currentIndex, filterMode]);
+  }, [currentIndex, activeFilter]);
 
   const toggleExpand = (pos: number) => {
     setExpandedPositions((prev) => ({ ...prev, [pos]: !prev[pos] }));
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col h-[440px] overflow-hidden">
+    <div className="rv-panel flex flex-col h-[440px] overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 flex flex-col gap-2.5 border-b border-zinc-100 dark:border-zinc-800 p-3.5">
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-crimson/15 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <h2 className="font-display text-lg font-semibold text-ivory">
               Commits ({moves.length})
-            </span>
-            <span className="text-xs font-mono text-zinc-400">
+            </h2>
+            <span className="text-sm font-mono text-ash/80">
               {currentIndex === 0
-                ? "Start"
+                ? "Position: Start"
                 : `Move ${currentIndex} of ${moves.length}`}
             </span>
           </div>
@@ -137,7 +140,7 @@ export function MoveList({
               <button
                 type="button"
                 onClick={() => onSelectMove(worstMovePosition)}
-                className="px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-semibold transition cursor-pointer"
+                className="px-2 py-1 rounded-md bg-crimson/15 hover:bg-crimson/30 border border-crimson/45 text-[#ff8a92] hover:text-ivory text-sm font-semibold transition cursor-pointer"
                 title={`Jump to worst move (Move ${worstMovePosition})`}
               >
                 Jump to worst
@@ -146,10 +149,10 @@ export function MoveList({
             <button
               type="button"
               onClick={() => setShowLegend((prev) => !prev)}
-              className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition cursor-pointer ${
+              className={`px-2 py-1 rounded-md border text-sm font-semibold transition cursor-pointer ${
                 showLegend
-                  ? "bg-zinc-700 border-zinc-500 text-zinc-100"
-                  : "bg-zinc-800/80 hover:bg-zinc-800 border-zinc-700 text-zinc-300"
+                  ? "bg-crimson/15 border-crimson/50 text-ivory"
+                  : "bg-white/3 hover:bg-crimson/10 border-crimson/20 hover:border-crimson/45 text-ivory/80 hover:text-ivory"
               }`}
               aria-expanded={showLegend}
             >
@@ -163,10 +166,10 @@ export function MoveList({
           <button
             type="button"
             onClick={() => setFilterMode("all")}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
-              filterMode === "all"
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+            className={`px-2.5 py-1 rounded-md text-sm font-medium transition cursor-pointer ${
+              activeFilter === "all"
+                ? "bg-crimson/15 text-ivory border border-crimson/50"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory"
             }`}
           >
             All ({moves.length})
@@ -174,52 +177,59 @@ export function MoveList({
           <button
             type="button"
             onClick={() => setFilterMode("issues")}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
-              filterMode === "issues"
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                : "bg-zinc-800/60 text-zinc-400 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200"
+            disabled={issueCount === 0}
+            title={
+              issueCount === 0
+                ? "No commits were graded Inaccuracy, Mistake or Blunder"
+                : "Commits graded Inaccuracy, Mistake or Blunder"
+            }
+            className={`px-2.5 py-1 rounded-md text-sm font-medium transition ${
+              activeFilter === "issues"
+                ? "bg-amber-500/15 text-amber-300 border border-amber-500/40 cursor-pointer"
+                : issueCount === 0
+                ? "bg-white/2 text-ash/45 border border-crimson/10 cursor-not-allowed"
+                : "bg-white/3 text-ash border border-crimson/15 hover:bg-crimson/10 hover:text-ivory cursor-pointer"
             }`}
           >
-            Inaccuracies / Mistakes ({issueCount})
+            Issues ({issueCount})
           </button>
         </div>
 
-        {/* Explain budget notice */}
+        {/* Explanation budget */}
         {explainEnabled && (
-          <div className={`flex items-center gap-1.5 text-[11px] font-medium rounded-md px-2.5 py-1.5 border ${
-            budget.exhausted
-              ? "bg-zinc-800/80 border-zinc-700 text-zinc-400"
-              : "bg-zinc-900/60 border-zinc-800 text-zinc-400"
-          }`}>
+          <div
+            className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium rounded-md px-2.5 py-1.5 border bg-black/30 ${
+              left === 1 ? "border-amber-500/30 text-amber-200/90" : "border-crimson/12 text-ash"
+            }`}
+          >
+            <SparkleIcon />
+            <span className="text-ivory/90">AI explanations</span>
+            <ExplainMeter left={left} max={MAX_EXPLANATIONS} />
+            <span>{explainSummary(left, MAX_EXPLANATIONS)}</span>
             <span
-              aria-label={`${budget.used} of ${MAX_EXPLANATIONS} LLM explanations used`}
-              title="Click 'Why' on any commit to request an AI explanation. Limit: 3 per PR review."
+              tabIndex={0}
+              role="img"
+              aria-label={EXPLAIN_LIMIT_HELP}
+              title={EXPLAIN_LIMIT_HELP}
+              className="ml-auto inline-flex rounded-full text-ash/70 hover:text-ivory focus-visible:text-ivory focus-visible:outline focus-visible:outline-crimson/60 cursor-help"
             >
-              🔍 Explanations:{" "}
-              <span className={budget.exhausted ? "text-zinc-500" : "text-emerald-400 font-bold"}>
-                {budget.used}/{MAX_EXPLANATIONS}
-              </span>
+              <InfoIcon />
             </span>
-            {budget.exhausted && (
-              <span className="text-zinc-500">— limit reached</span>
-            )}
-            {!budget.exhausted && (
-              <span className="text-zinc-600">
-                · {MAX_EXPLANATIONS - budget.used} remaining
-              </span>
-            )}
           </div>
+        )}
+        {explainEnabled && left === 0 && (
+          <p className="-mt-1 px-1 text-sm text-ash">{EXPLAIN_RESET_NOTE}</p>
         )}
 
         {/* Collapsible Badge Legend */}
         {showLegend && (
-          <div className="rounded-lg bg-zinc-950/90 border border-zinc-800 p-2.5 grid grid-cols-1 gap-1.5 text-xs">
+          <div className="rv-inset p-2.5 grid grid-cols-1 gap-1.5 text-sm">
             {MOVE_LABEL_LEGEND.map((item) => (
               <div key={item.label} className="flex items-center gap-2">
                 <div className="shrink-0">
                   <MoveBadge label={item.label} />
                 </div>
-                <span className="text-zinc-400 text-[11px] leading-snug">
+                <span className="text-ash text-sm leading-snug">
                   {item.description}
                 </span>
               </div>
@@ -231,41 +241,41 @@ export function MoveList({
       {/* Scrubbable Moves List */}
       <div
         ref={listContainerRef}
-        className="relative flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"
+        className="rv-scroll relative flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"
       >
         {/* Starting Position Row (shown in All mode) */}
-        {filterMode === "all" && (
+        {activeFilter === "all" && (
           <div
             ref={currentIndex === 0 ? activeItemRef : null}
             className={`rounded-lg border transition ${
               currentIndex === 0
-                ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
-                : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+                ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
             }`}
           >
             <button
               type="button"
               onClick={() => onSelectMove(0)}
-              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-xs cursor-pointer"
+              className="w-full min-h-[46px] text-left px-3.5 py-3 flex items-center justify-between text-sm cursor-pointer"
             >
               <span
                 className={
                   currentIndex === 0
-                    ? "font-bold text-zinc-50"
-                    : "text-zinc-300 font-medium"
+                    ? "font-bold text-ivory"
+                    : "text-ivory/80 font-medium"
                 }
               >
                 PR Overview (Initial State)
               </span>
-              <span className="font-mono text-xs text-zinc-400">start</span>
+              <span className="font-mono text-sm text-ash">start</span>
             </button>
           </div>
         )}
 
         {/* Moves */}
         {filteredMoves.length === 0 ? (
-          <div className="py-8 text-center text-xs text-zinc-500">
-            No inaccuracies, mistakes, or blunders in this PR.
+          <div className="py-8 text-center text-sm text-ash/80">
+            No issues in this PR.
           </div>
         ) : (
           filteredMoves.map(({ move: m, movePosition }) => {
@@ -273,54 +283,15 @@ export function MoveList({
             const isExpanded = Boolean(expandedPositions[movePosition]);
             const diff = getDiffStats(m.codeSnippet);
 
-            // Explain budget state for this commit
-            const explainStatus = explainEnabled
-              ? budget.statuses[m.commitSha]
-              : undefined;
-            const isLoading    = explainStatus?.state === "loading";
-            const hasExplain   = explainStatus?.state === "done";
-            const explainError = explainStatus?.state === "error"
-              ? explainStatus.message
-              : explainStatus?.state === "rate_limited"
-              ? "Rate limited — try again in a moment"
-              : null;
-            // Why button disabled when: loading, budget exhausted (and not yet explained), or no explainEnabled
-            const whyDisabled =
-              !explainEnabled ||
-              isLoading ||
-              (!hasExplain && budget.exhausted);
-
-            const whyLabel = isLoading
-              ? "Loading…"
-              : isExpanded
-              ? "Hide ▴"
-              : budget.exhausted && !hasExplain
-              ? "3/3 used"
-              : "Why ▾";
-
-            const handleWhyClick = () => {
-              if (whyDisabled) return;
-              if (!hasExplain && !isLoading) {
-                // Not yet fetched — request explanation, then expand
-                budget.requestExplanation(m.commitSha).then(() => {
-                  setExpandedPositions((prev) => ({ ...prev, [movePosition]: true }));
-                });
-              } else {
-                // Already have result (or heuristic fallback) — just toggle
-                setExpandedPositions((prev) => ({
-                  ...prev,
-                  [movePosition]: !prev[movePosition],
-                }));
-              }
-            };
-
-            // The reason + bestMove to display: prefer LLM result, else heuristic string
-            const displayReason = hasExplain
-              ? (explainStatus as { state: "done"; result: { reason: string } }).result.reason
-              : m.reason;
-            const displayBestMove = hasExplain
-              ? (explainStatus as { state: "done"; result: { bestMove?: string } }).result.bestMove
-              : m.bestMove;
+            // An AI explanation already fetched for this commit, if any.
+            const explained = explainEnabled ? explain.statuses[m.commitSha] : undefined;
+            const ai = explained?.state === "done" ? explained.result : null;
+            const displayReason = ai?.reason ?? m.reason;
+            const displayBestMove = ai ? ai.bestMove : explainEnabled ? undefined : m.bestMove;
+            // The selected commit's explanation is open in the card above;
+            // other rows can be peeked at without selecting them.
+            const showPeek = isExpanded && !isSelected;
+            const shortSha = m.commitSha.slice(0, SHORT_SHA);
 
             return (
               <div
@@ -328,12 +299,12 @@ export function MoveList({
                 ref={isSelected ? activeItemRef : null}
                 className={`rounded-lg border transition ${
                   isSelected
-                    ? "bg-emerald-500/15 border-emerald-500/50 border-l-4 border-l-emerald-400"
-                    : "border-transparent hover:bg-zinc-800/75 hover:border-zinc-700/70"
+                    ? "bg-crimson/12 border-crimson/45 border-l-4 border-l-crimson shadow-[0_0_20px_-10px_rgba(201,22,36,0.6)]"
+                    : "border-transparent hover:bg-crimson/6 hover:border-crimson/20"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 px-3.5 py-3">
-                  {/* Primary clickable area: leads with commit message + metadata */}
+                  {/* Selects the commit: its message is the primary label */}
                   <button
                     type="button"
                     onClick={() => onSelectMove(movePosition)}
@@ -342,105 +313,106 @@ export function MoveList({
                     {/* Commit Message (Primary) */}
                     <div className="flex items-start gap-2 min-w-0">
                       <span
-                        className={`font-mono text-xs shrink-0 pt-0.5 ${
+                        className={`font-mono text-sm shrink-0 pt-0.5 ${
                           isSelected
-                            ? "text-emerald-400 font-bold"
-                            : "text-zinc-500"
+                            ? "text-crimson-hover font-bold"
+                            : "text-ash/70"
                         }`}
                       >
                         {movePosition}.
                       </span>
                       <span
-                        className={`text-xs leading-snug line-clamp-2 ${
+                        className={`text-sm leading-snug line-clamp-2 ${
                           isSelected
-                            ? "font-bold text-zinc-50"
-                            : "font-medium text-zinc-200"
+                            ? "font-bold text-ivory"
+                            : "font-medium text-ivory/85"
                         }`}
                       >
                         {m.commitMessage}
                       </span>
                     </div>
-
-                    {/* Secondary Metadata: SHA, Author, Diff Size, Chess SAN */}
-                    <div className="flex items-center flex-wrap gap-2 pl-5 text-[11px] text-zinc-400">
-                      <span className="font-mono text-zinc-300 bg-zinc-800/90 px-1.5 py-0.5 rounded">
-                        {m.commitSha}
-                      </span>
-                      <span>{authorHandle}</span>
-                      {diff.lines.length > 0 && (
-                        <span className="font-mono">
-                          <span className="text-emerald-400">
-                            +{diff.additions}
-                          </span>{" "}
-                          <span className="text-rose-400">
-                            −{diff.deletions}
-                          </span>
-                        </span>
-                      )}
-                      <span
-                        className="font-mono text-[10px] text-zinc-500 bg-zinc-950/90 border border-zinc-800 px-1.5 py-0.5 rounded"
-                        title={`Board move: ${m.san}`}
-                      >
-                        {m.san}
-                      </span>
-                    </div>
                   </button>
 
-                  {/* Right side: Badge + Why toggle */}
+                  {/* Right side: grade, and Why for rows that aren't selected */}
                   <div className="shrink-0 flex flex-col items-end gap-1.5">
                     <MoveBadge label={m.label} />
-                    <button
-                      type="button"
-                      onClick={handleWhyClick}
-                      aria-expanded={isExpanded}
-                      disabled={whyDisabled}
-                      title={
-                        budget.exhausted && !hasExplain
-                          ? "3/3 AI explanations used for this PR"
-                          : !explainEnabled
-                          ? "Explanations not available in demo mode"
-                          : "Request an AI explanation for this commit"
-                      }
-                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded transition ${
-                        whyDisabled
-                          ? "text-zinc-600 cursor-not-allowed opacity-60"
-                          : isLoading
-                          ? "text-amber-400 cursor-wait animate-pulse"
-                          : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 cursor-pointer"
-                      }`}
-                    >
-                      {whyLabel}
-                    </button>
+                    {ai && (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-medium text-crimson-hover"
+                        title="Already explained. Opening it again is free."
+                      >
+                        <SparkleIcon />
+                        Explained
+                      </span>
+                    )}
+                    {!isSelected && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(movePosition)}
+                        aria-expanded={isExpanded}
+                        title="Why this grade"
+                        className="text-sm font-medium px-1.5 py-0.5 rounded transition text-ash hover:text-ivory hover:bg-crimson/15 cursor-pointer"
+                      >
+                        {isExpanded ? "Hide ▴" : "Why ▾"}
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {/* Expandable Classification Reason & Best Move */}
-                {isExpanded && (
-                  <div className="mx-3.5 mb-3 rounded-lg bg-zinc-950/80 border border-zinc-800 p-2.5 text-xs flex flex-col gap-1.5">
-                    {explainError ? (
-                      <p className="text-rose-400 leading-relaxed">{explainError}</p>
+                {/* Secondary metadata: short SHA (copy), author, diff size, board move */}
+                <div className="flex items-center flex-wrap gap-2 pl-[2.125rem] pr-3.5 pb-3 -mt-1.5 text-sm text-ash">
+                  <button
+                    type="button"
+                    onClick={() => copySha(m.commitSha)}
+                    title={`Copy full SHA ${m.commitSha}`}
+                    aria-label={`Copy commit SHA ${shortSha}`}
+                    className="inline-flex items-center gap-1 font-mono text-ivory/80 hover:text-ivory bg-white/5 hover:bg-crimson/12 border border-transparent hover:border-crimson/35 px-1.5 py-0.5 rounded transition cursor-pointer"
+                  >
+                    {copiedSha === m.commitSha ? "Copied!" : shortSha}
+                    {copiedSha !== m.commitSha && <CopyIcon />}
+                  </button>
+                  <span className="truncate max-w-[12rem]" title={m.author ? `Author: ${m.author}` : "Author unknown"}>
+                    {m.author ?? "Unknown author"}
+                  </span>
+                  {diff.lines.length > 0 && (
+                    <span className="font-mono">
+                      <span className="text-emerald-400">+{diff.additions}</span>{" "}
+                      <span className="text-rose-400">−{diff.deletions}</span>
+                    </span>
+                  )}
+                  <span
+                    className="font-mono text-sm text-ash/80 bg-black/40 border border-crimson/12 px-1.5 py-0.5 rounded"
+                    title="Board move for this commit"
+                  >
+                    {moveNotation(m.fen, m.san)}
+                  </span>
+                </div>
+
+                {/* Peek at an unselected commit's grade */}
+                {showPeek && (
+                  <div className="rv-inset mx-3.5 mb-3 p-2.5 text-base flex flex-col gap-1.5">
+                    <p className="text-ivory/80 leading-relaxed">
+                      <span className="font-semibold text-ivory">Why {m.label}: </span>
+                      {displayReason}
+                    </p>
+                    {displayBestMove && (
+                      <p className="text-emerald-300 leading-relaxed">
+                        <span className="font-semibold">Suggested fix: </span>
+                        {displayBestMove}
+                      </p>
+                    )}
+                    {ai ? (
+                      <p className="text-ash/60 text-xs mt-0.5">AI explanation</p>
                     ) : (
-                      <>
-                        <p className="text-zinc-300 leading-relaxed">
-                          <span className="font-semibold text-zinc-100">
-                            Why {m.label}:{" "}
-                          </span>
-                          {displayReason}
-                        </p>
-                        {displayBestMove ? (
-                          <p className="text-emerald-300 leading-relaxed">
-                            <span className="font-semibold">Best move was… </span>
-                            {displayBestMove}
-                          </p>
-                        ) : (
-                          <p className="text-zinc-500 text-[11px]">
-                            Optimal move played — no alternative change suggested.
-                          </p>
-                        )}
-                        {hasExplain && (
-                          <p className="text-zinc-600 text-[10px] mt-0.5">AI explanation</p>
-                        )}
-                      </>
+                      explainEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectMove(movePosition)}
+                          className="self-start text-sm font-medium text-crimson-hover hover:text-ivory hover:underline cursor-pointer"
+                        >
+                          Open this commit for an AI explanation →
+                        </button>
+                      )
                     )}
                   </div>
                 )}
@@ -450,5 +422,34 @@ export function MoveList({
         )}
       </div>
     </div>
+  );
+}
+
+const EXPLAIN_LIMIT_HELP =
+  `Each pull request gets ${MAX_EXPLANATIONS} AI explanations, shared by everyone who views it, to keep AI costs down. Select a commit and use "Explain with AI" in its card. Commits marked Explained are free to open again. ${EXPLAIN_RESET_NOTE}`;
+
+function SparkleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+    </svg>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16v-4M12 8h.01" />
+    </svg>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3 opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </svg>
   );
 }

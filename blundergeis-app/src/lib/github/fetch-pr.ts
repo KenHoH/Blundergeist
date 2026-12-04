@@ -42,6 +42,20 @@ function isDenylisted(path: string): boolean {
 // CI status helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * A merge commit (e.g. "Merge branch 'main' into feature") is not the
+ * author's work and is never counted as a PR commit. GitHub marks it by
+ * having two or more parents; any message is possible, so the parent count
+ * is the reliable signal and the "Merge " prefix only a fallback.
+ */
+export function isMergeCommit(c: {
+  parents?: ReadonlyArray<unknown> | null;
+  commit: { message: string };
+}): boolean {
+  if ((c.parents?.length ?? 0) > 1) return true;
+  return c.commit.message.startsWith("Merge ");
+}
+
 function mapCiStatus(state: string | undefined): CommitCiStatus {
   switch (state) {
     case "success": return "success";
@@ -127,19 +141,20 @@ export async function fetchPR(
 
   const rawCommitCount = rawCommits.length;
 
-  // Filter noise: merge commits (detected by message prefix).
+  // Filter noise: merge commits. A merge commit has more than one parent;
+  // the "Merge " message prefix is kept as a fallback for list items that
+  // come back without `parents`.
   // Empty commits are detected below from the full commit detail —
   // pulls.listCommits does not return `stats` on its items, so the
   // empty check cannot be done here.
-  const meaningfulCommits = rawCommits.filter(
-    (c) => !c.commit.message.startsWith("Merge ")
-  );
+  const meaningfulCommits = rawCommits.filter((c) => !isMergeCommit(c));
 
   // ── 3. Per-commit files + CI ──────────────────────────────────────────────
   const commitData: Array<{
     sha: string;
     message: string;
     authorLogin: string | null;
+    authorName: string | null;
     authoredAt: string;
     ciStatus: CommitCiStatus;
     files: NormalizedFile[];
@@ -240,8 +255,11 @@ export async function fetchPR(
       sha: c.sha,
       message: c.commit.message.split("\n")[0], // first line only
       authorLogin: c.author?.login ?? null,
+      authorName: c.commit.author?.name ?? null,
       authoredAt: c.commit.author?.date ?? new Date().toISOString(),
-      ciStatus: mapCiStatus(status.state),
+      // GitHub reports "pending" for a commit with no statuses at all; that
+      // means no CI ran, not that it's still running.
+      ciStatus: status.total_count === 0 ? "unknown" : mapCiStatus(status.state),
       files: normalizedFiles,
       additions: detail.stats?.additions ?? 0,
       deletions: detail.stats?.deletions ?? 0,
@@ -259,6 +277,7 @@ export async function fetchPR(
     sha: c.sha,
     message: c.message,
     authorLogin: c.authorLogin,
+    authorName: c.authorName,
     authoredAt: c.authoredAt,
     ciStatus: c.ciStatus,
     files: c.files,

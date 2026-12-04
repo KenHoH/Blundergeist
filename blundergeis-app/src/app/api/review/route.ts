@@ -4,11 +4,14 @@ import { fetchPR } from "@/lib/github/fetch-pr";
 import { octokit } from "@/lib/github/client";
 import { scoreCommit } from "@/lib/scoring/heuristics";
 import { calculateEval } from "@/lib/scoring/eval-calculator";
-import { matchGame, hasGameFor, maxPliesForOutcome } from "@/lib/chess/match-game";
-import { pgnToMoves } from "@/lib/chess/pgn-to-moves";
+import { matchGame, hasGameFor, maxPliesForOutcome, MIN_PLIES } from "@/lib/chess/match-game";
+import { pgnToSequence } from "@/lib/chess/pgn-to-moves";
 import type { LLMJudgeResult } from "@/lib/scoring/llm-judge";
-import type { GameReviewPayload, ReviewMove, MoveLabel } from "@/types/review";
+import type { GameReviewPayload, ReviewMove, MoveLabel, ReviewErrorBody } from "@/types/review";
 import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/github";
+import { isPublicRepo } from "@/lib/security/public-repo";
+import { clientIp, rateLimit } from "@/lib/security/rate-limit";
+import { toSafeError } from "@/lib/security/github-error";
 
 // ---------------------------------------------------------------------------
 // POST /api/review
@@ -20,7 +23,10 @@ import type { NormalizedMove, PrOutcomeSignal, NormalizedPR } from "@/types/gith
 //   - Full payload cached for 1 hour keyed by owner/repo/pr/headSha
 // ---------------------------------------------------------------------------
 
-const PR_URL_RE = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/;
+// Owner: letters, digits, "-". Repo: letters, digits, "-", "_", ".".
+const PR_URL_RE = /^https?:\/\/github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9_.-]{1,100})\/pull\/(\d{1,9})(?:[/?#]|$)/;
+
+const RATE_LIMIT_PER_MINUTE = 20; // review requests per IP per minute
 
 const TTL_HEAD_SHA  = 5 * 60;        // 5 min  — short so open PRs pick up new commits
 const TTL_PAYLOAD   = 60 * 60;       // 1 hour — same headSha → same result
@@ -47,6 +53,50 @@ function moveToCommitInput(move: NormalizedMove) {
     diffLineCount: totalAdditions + totalDeletions,
     scopeCreep,
   };
+}
+
+/** "1 commit", "3 commits". */
+function plural(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * The commit's author as people know them on GitHub: "@login" when the commit
+ * is linked to an account, else the git author name. Bundled commits by
+ * several people list each once.
+ */
+function moveAuthor(move: NormalizedMove): string | null {
+  const names = move.commits
+    .map((c) => (c.authorLogin ? `@${c.authorLogin}` : c.authorName?.trim() || null))
+    .filter((n): n is string => Boolean(n));
+  const unique = [...new Set(names)];
+  return unique.length > 0 ? unique.join(", ") : null;
+}
+
+/**
+ * Plain statement of the signals the heuristic grade is based on, so the
+ * grade is explained before anyone asks the LLM.
+ */
+function describeSignals(move: NormalizedMove, input: ReturnType<typeof moveToCommitInput>): string {
+  const statuses = move.commits.map((c) => c.ciStatus);
+  const ci = statuses.includes("failure")
+    ? "CI failed."
+    : statuses.every((st) => st === "success")
+    ? "CI passed."
+    : statuses.includes("pending")
+    ? "CI still running."
+    : "No CI result reported.";
+  const lines = input.diffLineCount;
+  const size =
+    lines > 500
+      ? `Very large change (${lines} lines), hard to review.`
+      : lines > 200
+      ? `Large change (${lines} lines).`
+      : `Small change (${lines} ${lines === 1 ? "line" : "lines"}).`;
+  const parts = [ci, size];
+  if (input.wasReverted) parts.push("Reverted or fixed by a later commit in this PR.");
+  if (input.scopeCreep) parts.push("Touches many unrelated files.");
+  return parts.join(" ");
 }
 
 // ---------------------------------------------------------------------------
@@ -102,13 +152,33 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const [, owner, repo, prStr] = match;
   const prNumber = parseInt(prStr, 10);
+  // GitHub names are case-insensitive. Use lowercase in cache keys so
+  // "Owner/Repo" and "owner/repo" share one cache entry.
+  const keyBase = `${owner.toLowerCase()}:${repo.toLowerCase()}:${prNumber}`;
 
   try {
+    // ── Rate limit per client IP ──────────────────────────────────────────
+    if (!(await rateLimit("review", clientIp(req), RATE_LIMIT_PER_MINUTE, 60))) {
+      return NextResponse.json(
+        { error: "Too many requests: rate limit reached. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
+    // ── Public repos only ─────────────────────────────────────────────────
+    // The server token may be able to read private repos. Never expose them.
+    if (!(await isPublicRepo(owner, repo))) {
+      return NextResponse.json(
+        { error: "Not Found: only public GitHub repositories can be reviewed." },
+        { status: 404 }
+      );
+    }
+
     // ── Gap #3: resolve headSha from short-TTL cache ──────────────────────
     // Costs 1 GitHub call on first hit, then zero until TTL expires.
     // This means a cache hit on the full payload below costs zero GitHub calls.
     const headSha = await cached<string>(
-      `head:${owner}:${repo}:${prNumber}`,
+      `head:${keyBase}`,
       async () => {
         const { data: prMeta } = await octokit.pulls.get({
           owner, repo, pull_number: prNumber,
@@ -118,7 +188,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    const payloadKey = `review:v2:${owner}:${repo}:${prNumber}:${headSha}`;
+    // v6: move diffs carry "diff --git" file headers (file names in the diff popup).
+    const payloadKey = `review:v6:${keyBase}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
@@ -132,14 +203,40 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // ── Validate: at least one gradable commit survived merge-commit filtering ──
     if (pr.moves.length === 0) {
       const mergeOnly = pr.rawCommitCount > 0 && pr.totalCommits === 0;
-      return NextResponse.json(
-        {
-          error: mergeOnly
-            ? `PR #${prNumber} has ${pr.rawCommitCount} commit${pr.rawCommitCount === 1 ? "" : "s"} but all are merge commits or empty. There are no gradable commits to review.`
-            : `PR #${prNumber} has no commits to review.`,
-        },
-        { status: 422 }
-      );
+      const body: ReviewErrorBody = {
+        code: "NO_GRADABLE_COMMITS",
+        error: mergeOnly
+          ? `PR #${prNumber} has ${plural(pr.rawCommitCount, "commit")} but all are merge commits or empty. There are no gradable commits to review.`
+          : `PR #${prNumber} has no commits to review.`,
+        totalCommits: pr.totalCommits,
+        rawCommitCount: pr.rawCommitCount,
+        moveCount: 0,
+        minMoves: MIN_PLIES,
+      };
+      return NextResponse.json(body, { status: 422 });
+    }
+
+    // ── Validate: enough board moves for a game in the library ──────────────────
+    // 1–2 gradable commits are first split into moves by file (or by hunk
+    // when a single commit touches one file). The library only has games for
+    // 3–10 moves, so a PR that is still below the minimum after splitting
+    // can't be represented: reject it before any scoring work.
+    if (pr.moves.length < MIN_PLIES) {
+      const excluded = pr.rawCommitCount - pr.totalCommits;
+      const excludedNote =
+        excluded > 0 ? `${plural(excluded, "merge or empty commit")} excluded` : "merge commits excluded";
+      const body: ReviewErrorBody = {
+        code: "PR_TOO_SMALL",
+        error:
+          `PR #${prNumber} has ${plural(pr.totalCommits, "commit")} (${excludedNote}), which gives ` +
+          `${plural(pr.moves.length, "board move")} after splitting by file and hunk. ` +
+          `A review needs at least ${MIN_PLIES} moves. Try a PR with more commits or changes.`,
+        totalCommits: pr.totalCommits,
+        rawCommitCount: pr.rawCommitCount,
+        moveCount: pr.moves.length,
+        minMoves: MIN_PLIES,
+      };
+      return NextResponse.json(body, { status: 422 });
     }
 
     // ── Validate: moves count is consistent with the gradable commit count ──
@@ -210,7 +307,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const judgeResult: LLMJudgeResult = {
         label:     heuristicCtx.heuristicLabel,
         evalScore: heuristicCtx.heuristicScore,
-        reason:    "Heuristic score only — select 'Why' on this commit to request an LLM explanation.",
+        reason:    describeSignals(move, commitInput),
         bestMove:  needsBestMove
           ? "Request an explanation to get a suggested fix."
           : undefined,
@@ -238,7 +335,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
     const pgn        = matchGame(pr.moves.length, outcome, prNumber);
-    const chessMoves = pgnToMoves(pgn, labels);
+    const { startFen, moves: chessMoves } = pgnToSequence(pgn, labels);
 
     // ── Merge → ReviewMove[] ──────────────────────────────────────────────
     const reviewMoves: ReviewMove[] = pr.moves.map((move, i) => {
@@ -249,6 +346,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         index:         move.index,
         commitSha:     move.commits[0].sha,
         commitMessage: move.commits.map((c) => c.message).join("; "),
+        author:        moveAuthor(move),
         // Truth Layer
         label:       judge.label,
         evalScore:   judge.evalScore,
@@ -273,6 +371,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       repo:          `${owner}/${repo}`,
       prNumber,
       headSha:       pr.headSha,
+      startFen,
+      ciSignal:      pr.outcomeSignal,
+      prState:       pr.prState,
       outcome,
       accuracyScore: evalResult.accuracyScore,
       moves:         reviewMoves,
@@ -285,6 +386,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[api/review] Error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Do not send the raw error to the browser.
+    const safe = toSafeError(err, "Review failed. Please try again later.");
+    return NextResponse.json({ error: safe.error }, { status: safe.status });
   }
 }

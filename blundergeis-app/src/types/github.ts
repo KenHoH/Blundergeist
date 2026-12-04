@@ -36,6 +36,8 @@ export interface NormalizedCommit {
   sha: string;
   message: string;
   authorLogin: string | null;
+  /** Git author name, for commits not linked to a GitHub account. Optional (additive). */
+  authorName?: string | null;
   authoredAt: string; // ISO 8601
   ciStatus: CommitCiStatus;
   files: NormalizedFile[];

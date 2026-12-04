@@ -69,10 +69,11 @@ export function ChessBoardPanel({
           type="button"
           onClick={() => setIsThemeOpen((prev) => !prev)}
           title="Board theme"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/80 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition"
+          aria-expanded={isThemeOpen}
+          className="rv-btn-ghost font-medium px-2.5 py-1 text-sm"
         >
           <svg
-            className="w-3.5 h-3.5 text-zinc-400"
+            className="w-3.5 h-3.5 text-crimson-hover"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -91,11 +92,11 @@ export function ChessBoardPanel({
             <span className="w-1/2 h-full" style={{ backgroundColor: colors.light }} />
             <span className="w-1/2 h-full" style={{ backgroundColor: colors.dark }} />
           </span>
-          <span className="text-[11px]">{colors.name}</span>
+          <span className="text-sm">{colors.name}</span>
         </button>
 
         {isThemeOpen && (
-          <div className="absolute right-0 top-full mt-1.5 z-30 w-48 rounded-xl bg-zinc-900 border border-zinc-700/80 shadow-xl p-1.5 flex flex-col gap-1">
+          <div className="absolute right-0 top-full mt-1.5 z-30 w-48 rounded-xl bg-[#120809] border border-crimson/25 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] p-1.5 flex flex-col gap-1">
             {Object.entries(presets).map(([key, p]) => (
               <button
                 key={key}
@@ -104,10 +105,10 @@ export function ChessBoardPanel({
                   selectPreset(key);
                   setIsThemeOpen(false);
                 }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium transition ${
                   activePreset === key
-                    ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40"
-                    : "text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+                    ? "bg-crimson/15 text-ivory ring-1 ring-crimson/50"
+                    : "text-ivory/80 hover:bg-crimson/10 hover:text-ivory"
                 }`}
               >
                 <span className="h-3.5 w-3.5 rounded-full overflow-hidden flex border border-black/30 shrink-0">
@@ -141,11 +142,11 @@ export function ChessBoardPanel({
 
       {/* Playback Controls Toolbar */}
       {onTogglePlay && (
-        <div className="w-full rounded-xl border border-zinc-800 bg-zinc-900/70 p-2.5 flex items-center justify-center gap-2 font-mono">
+        <div className="rv-inset w-full rounded-xl p-2.5 flex items-center justify-center gap-2 font-mono">
           <button
             onClick={onFirst}
             disabled={currentIndex === 0}
-            className="px-2 py-1 rounded-lg hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-300 text-xs font-bold"
+            className="px-2 py-1 rounded-lg hover:bg-crimson/15 hover:text-ivory disabled:opacity-30 disabled:pointer-events-none transition text-ivory/75 text-sm font-bold"
             title="First Move"
           >
             |&lt;
@@ -153,14 +154,14 @@ export function ChessBoardPanel({
           <button
             onClick={onPrev}
             disabled={currentIndex === 0}
-            className="px-2 py-1 rounded-lg hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-300 text-xs font-bold"
+            className="px-2 py-1 rounded-lg hover:bg-crimson/15 hover:text-ivory disabled:opacity-30 disabled:pointer-events-none transition text-ivory/75 text-sm font-bold"
             title="Previous Move (Left Arrow)"
           >
             &lt;
           </button>
           <button
             onClick={onTogglePlay}
-            className="px-3.5 py-1.5 rounded-lg bg-zinc-100 text-zinc-900 hover:bg-white text-xs font-sans font-bold transition flex items-center gap-1"
+            className="rv-btn min-w-[4.5rem] px-3.5 py-1.5 text-sm font-sans font-bold"
             title="Auto-Play (Space)"
           >
             {isPlaying ? "Pause" : "Play"}
@@ -168,7 +169,7 @@ export function ChessBoardPanel({
           <button
             onClick={onNext}
             disabled={currentIndex >= totalMoves}
-            className="px-2 py-1 rounded-lg hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-300 text-xs font-bold"
+            className="px-2 py-1 rounded-lg hover:bg-crimson/15 hover:text-ivory disabled:opacity-30 disabled:pointer-events-none transition text-ivory/75 text-sm font-bold"
             title="Next Move (Right Arrow)"
           >
             &gt;
@@ -176,7 +177,7 @@ export function ChessBoardPanel({
           <button
             onClick={onLast}
             disabled={currentIndex >= totalMoves}
-            className="px-2 py-1 rounded-lg hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition text-zinc-300 text-xs font-bold"
+            className="px-2 py-1 rounded-lg hover:bg-crimson/15 hover:text-ivory disabled:opacity-30 disabled:pointer-events-none transition text-ivory/75 text-sm font-bold"
             title="Final Move"
           >
             &gt;|

@@ -95,4 +95,35 @@ describe("fetchPR", () => {
     expect(pr.moves[0].combinedDiff).toContain("-const a = 1;");
     expect(pr.moves[0].combinedDiff).toContain("+const a = 2;");
   });
+
+  it("does not count merge commits, detected by parent count or 'Merge ' message", async () => {
+    paginateMock.mockReset();
+    paginateMock
+      .mockResolvedValueOnce([
+        { sha: "sha1", parents: [{ sha: "p0" }], commit: { message: "feat: real work", author: { date: "2026-01-01T00:00:00Z" } }, author: { login: "alice" } },
+        // Merge commit with a custom message: only the parent count gives it away.
+        { sha: "sha2", parents: [{ sha: "p1" }, { sha: "p2" }], commit: { message: "Sync with main", author: { date: "2026-01-01T01:00:00Z" } }, author: { login: "alice" } },
+        // No parents in the payload: fall back to the message prefix.
+        { sha: "sha3", commit: { message: "Merge branch 'main' into feature", author: { date: "2026-01-01T02:00:00Z" } }, author: { login: "alice" } },
+      ])
+      .mockResolvedValueOnce([]);
+    const { fetchPR } = await import("./fetch-pr");
+
+    const pr = await fetchPR("acme", "repo", 42);
+
+    expect(pr.rawCommitCount).toBe(3);
+    expect(pr.totalCommits).toBe(1);
+    expect(getCommitMock).toHaveBeenCalledTimes(1);
+    expect(getCommitMock.mock.calls[0][0]).toMatchObject({ ref: "sha1" });
+  });
+});
+
+describe("isMergeCommit", () => {
+  it("is true for two or more parents, whatever the message", async () => {
+    const { isMergeCommit } = await import("./fetch-pr");
+    expect(isMergeCommit({ parents: [{}, {}], commit: { message: "Sync with main" } })).toBe(true);
+    expect(isMergeCommit({ parents: [{}], commit: { message: "feat: x" } })).toBe(false);
+    expect(isMergeCommit({ commit: { message: "Merge pull request #1 from a/b" } })).toBe(true);
+    expect(isMergeCommit({ parents: null, commit: { message: "Merged the docs" } })).toBe(false);
+  });
 });
