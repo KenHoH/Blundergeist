@@ -102,4 +102,16 @@ describe("CommitDiffModal", () => {
     expect(container.querySelectorAll('a[href^="#diff-file-"]').length).toBe(2);
     expect(container.querySelectorAll('section[id^="diff-file-"]').length).toBe(2);
   });
+
+  it("collapsing one file leaves the others open", () => {
+    const snippet = [
+      "diff --git a/a.ts b/a.ts", "@@ -1,1 +1,1 @@", "-x", "+y",
+      "diff --git a/b.ts b/b.ts", "@@ -1,1 +1,1 @@", "-p", "+q",
+    ].join("\n");
+    render(<CommitDiffModal isOpen onClose={() => {}} codeSnippet={snippet} commitSha="abc" commitMessage="fix" />);
+    const first = container.querySelector<HTMLButtonElement>("#diff-file-0 button[aria-expanded]")!;
+    act(() => first.click());
+    expect(container.querySelectorAll("#diff-file-0 [data-diff-row]").length).toBe(0);
+    expect(container.querySelectorAll("#diff-file-1 [data-diff-row]").length).toBeGreaterThan(0);
+  });
 });

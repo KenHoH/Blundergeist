@@ -210,16 +210,16 @@ export function CommitDiffModal({
   filesOmitted = 0,
   linesTruncated = 0,
 }: CommitDiffModalProps) {
-  const files = parseDiffByFile(codeSnippet ?? "");
-  const [collapsed, setCollapsed] = useState<boolean[]>(() => files.map(defaultCollapsed));
+  const snippet = codeSnippet ?? "";
+  const files = parseDiffByFile(snippet);
   const paneRef = useRef<HTMLDivElement>(null);
 
-  // Reset collapse state and scroll when the modal opens or the snippet changes.
-  useEffect(() => {
-    if (!isOpen) return;
-    setCollapsed(parseDiffByFile(codeSnippet ?? "").map(defaultCollapsed));
-    if (paneRef.current) paneRef.current.scrollTop = 0;
-  }, [isOpen, codeSnippet]);
+  // Collapse state belongs to one snippet: a new snippet starts from the
+  // defaults again. (The pane unmounts while closed, so scroll resets itself.)
+  const [saved, setSaved] = useState<{ snippet: string; value: boolean[] }>({ snippet: "", value: [] });
+  const collapsed = saved.snippet === snippet ? saved.value : files.map(defaultCollapsed);
+  const setCollapsed = (update: (current: boolean[]) => boolean[]) =>
+    setSaved({ snippet, value: update(collapsed) });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -328,7 +328,7 @@ export function CommitDiffModal({
                   file={file}
                   index={idx}
                   collapsed={collapsed[idx] ?? false}
-                  onToggle={() => setCollapsed((c) => files.map((_, i) => (i === idx ? !(c[i] ?? false) : (c[i] ?? false))))}
+                  onToggle={() => setCollapsed((c) => c.map((v, i) => (i === idx ? !v : v)))}
                 />
               ))}
             </div>
