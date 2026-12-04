@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
-import React, { act } from "react";
+import React, { act, useEffect } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useReviewPlayer, REPLY_DELAY_MS } from "./use-review-player";
 import type { ReviewMove } from "@/types/review";
 
+// One shared mock: every call lands in the same vi.fn().
+const playSoundMock = vi.fn();
 vi.mock("./use-chess-sounds", () => ({
-  useChessSounds: () => ({ playSound: vi.fn() }),
+  useChessSounds: () => ({ playSound: playSoundMock }),
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// The reply's soundType is distinct from the commit's ("capture" vs "move")
+// so assertions can tell the two sounds apart.
 const mv = (i: number, reply: boolean): ReviewMove => ({
   index: i,
   commitSha: `sha${i}`,
@@ -26,7 +30,7 @@ const mv = (i: number, reply: boolean): ReviewMove => ({
   toSquare: "a3",
   soundType: "move",
   reply: reply
-    ? { fen: `r${i}`, san: `B${i}`, fromSquare: "h7", toSquare: "h6", soundType: "move" }
+    ? { fen: `r${i}`, san: `B${i}`, fromSquare: "h7", toSquare: "h6", soundType: "capture" }
     : undefined,
 });
 
@@ -37,12 +41,16 @@ let root: Root;
 let player: ReturnType<typeof useReviewPlayer> | null = null;
 
 function PlayerHarness() {
-  player = useReviewPlayer(moves, 1600, "start");
+  const result = useReviewPlayer(moves, 1600, "start");
+  useEffect(() => {
+    player = result;
+  });
   return null;
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
+  playSoundMock.mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -83,6 +91,26 @@ describe("useReviewPlayer: Black's reply", () => {
     expect(cur().currentFen).toBe("r1");
     expect(cur().replyBoardMove).toEqual({ from: "h7", to: "h6" });
     expect(cur().lastBoardMove).toEqual({ from: "a2", to: "a3" });
+  });
+
+  it("plays the reply's sound once the reply appears", () => {
+    render();
+    playSoundMock.mockClear();
+    act(() => cur().nextMove());
+    // Only the commit's White-move sound so far.
+    expect(playSoundMock).toHaveBeenCalledTimes(1);
+    expect(playSoundMock).toHaveBeenLastCalledWith("move");
+    act(() => vi.advanceTimersByTime(600));
+    expect(cur().currentFen).toBe("r1");
+    expect(playSoundMock).toHaveBeenLastCalledWith("capture");
+  });
+
+  it("goToMove shows the settled reply without playing the reply's sound", () => {
+    render();
+    playSoundMock.mockClear();
+    act(() => cur().goToMove(2));
+    expect(cur().currentFen).toBe("r2");
+    expect(playSoundMock).not.toHaveBeenCalledWith("capture");
   });
 
   it("prevMove lands on the earlier commit with its reply already played", () => {
