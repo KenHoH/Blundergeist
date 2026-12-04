@@ -188,8 +188,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       TTL_HEAD_SHA
     );
 
-    // v7: each commit is one White move; ReviewMove.reply holds Black's reply.
-    const payloadKey = `review:v7:${keyBase}:${headSha}`;
+    // v8: per-commit CI also reads GitHub Actions check runs, so grades change.
+    const payloadKey = `review:v8:${keyBase}:${headSha}`;
 
     // ── Full payload cache check — zero GitHub/LLM calls on hit ──────────
     const hit = await redis.get<GameReviewPayload>(payloadKey);
