@@ -245,7 +245,7 @@ export function ChessBoard({
         customPieces={resolvedPieces}
         animationDuration={animationDuration}
         customSquareStyles={customSquareStyles}
-        customNotationStyle={{ fontSize: "11px", fontWeight: 700 }}
+        customNotationStyle={{ fontSize: "12px", fontWeight: 700 }}
         customDarkSquareStyle={
           darkSquareColor ? { backgroundColor: darkSquareColor } : undefined
         }

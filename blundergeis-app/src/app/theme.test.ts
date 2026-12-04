@@ -72,6 +72,10 @@ describe("theme tokens", () => {
     }
   });
 
+  it("legacy tokens are gone", () => {
+    expect(css).not.toMatch(/--color-(ink|ember|crimson)\b/);
+  });
+
   it("display font is Cinzel", () => {
     expect(css).toMatch(/--font-display:[^;]*var\(--font-cinzel\)/);
   });

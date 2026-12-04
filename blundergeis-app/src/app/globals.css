@@ -41,13 +41,6 @@
   --color-amber: #f2c14e;
   --color-cyan: #5ad4e6;
   --color-orange: #ff9a4d;
-
-  /* Legacy aliases — removed once every in-scope file is migrated. */
-  --color-ink: var(--color-night);
-  --color-ember: var(--color-wine);
-  --color-crimson: var(--color-blood);
-  --color-crimson-hover: var(--color-blood);
-  --color-crimson-active: var(--color-wine);
 }
 
 ::selection {
@@ -828,7 +821,7 @@ html[data-intro="playing"] [data-enter] {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--color-ink);
+  background: #050303; /* loading screen keeps its original near-black (out of scope) */
   color: var(--color-ivory);
   outline: none;
   overscroll-behavior: contain;
