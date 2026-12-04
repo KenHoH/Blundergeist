@@ -62,44 +62,44 @@ export function getLabelBadgeStyle(label: MoveLabel): {
   switch (label) {
     case "Brilliant":
       return {
-        bg: "bg-cyan-950/40",
-        text: "text-cyan-300",
-        border: "border-cyan-500/40",
+        bg: "bg-cyan/10",
+        text: "text-cyan",
+        border: "border-cyan/30",
         icon: "!!",
       };
     case "Best":
       return {
-        bg: "bg-emerald-950/40",
-        text: "text-emerald-300",
-        border: "border-emerald-500/40",
+        bg: "bg-green/10",
+        text: "text-green",
+        border: "border-green/30",
         icon: "*",
       };
     case "Good":
       return {
-        bg: "bg-blue-950/40",
-        text: "text-blue-300",
-        border: "border-blue-500/40",
+        bg: "bg-blue/10",
+        text: "text-blue",
+        border: "border-blue/30",
         icon: "+",
       };
     case "Inaccuracy":
       return {
-        bg: "bg-yellow-950/40",
-        text: "text-yellow-300",
-        border: "border-yellow-500/40",
+        bg: "bg-amber/10",
+        text: "text-amber",
+        border: "border-amber/30",
         icon: "?!",
       };
     case "Mistake":
       return {
-        bg: "bg-orange-950/40",
-        text: "text-orange-300",
-        border: "border-orange-500/40",
+        bg: "bg-orange/10",
+        text: "text-orange",
+        border: "border-orange/30",
         icon: "?",
       };
     case "Blunder":
       return {
-        bg: "bg-rose-950/40",
-        text: "text-rose-300",
-        border: "border-rose-500/40",
+        bg: "bg-blood-text/10",
+        text: "text-blood-text",
+        border: "border-blood-text/30",
         icon: "??",
       };
   }
@@ -223,7 +223,7 @@ function authorsSummary(moves: readonly ReviewMove[]): string {
 }
 
 const TILE_LABEL =
-  "block whitespace-nowrap text-[10px] uppercase tracking-wider text-ash/80 font-semibold";
+  "block whitespace-nowrap text-xs uppercase tracking-wider text-ash font-semibold";
 
 /** Selected position 0: the verdict first, then the PR's numbers. */
 function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
@@ -249,11 +249,11 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
   return (
     <div className="rv-panel p-5 flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ash">
+        <h2 className="font-display text-lg font-semibold text-ivory">
           PR Summary
-        </span>
+        </h2>
         <span
-          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${TONE_BADGE[verdict.tone]}`}
+          className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${TONE_BADGE[verdict.tone]}`}
           title={verdict.detail}
         >
           {verdict.label}
@@ -268,8 +268,8 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
           {payload.accuracyScore}%
         </span>
         <div className="min-w-0 flex flex-col gap-1">
-          <p className="text-sm text-ivory/90 leading-snug">{scoreExplanation(payload.moves)}</p>
-          <p className="text-xs text-ash leading-snug">{verdict.detail}</p>
+          <p className="text-base text-ivory leading-snug">{scoreExplanation(payload.moves)}</p>
+          <p className="text-sm text-ash leading-snug">{verdict.detail}</p>
         </div>
       </div>
 
@@ -279,7 +279,7 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
           return (
             <span
               key={l}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${b.bg} ${b.text} ${b.border}`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${b.bg} ${b.text} ${b.border}`}
             >
               <MoveLabelIcon label={l} className="size-3 shrink-0" />
               {counts[l]} {l}
@@ -288,7 +288,7 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
         })}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
         <div className="rv-inset p-2.5 min-w-0">
           <span className={TILE_LABEL}>{authors.includes("+") ? "Authors" : "Author"}</span>
           <span className="font-mono text-ivory font-medium truncate block mt-0.5" title={authors}>
@@ -304,21 +304,21 @@ function PrSummaryCard({ payload }: { payload: GameReviewPayload }) {
         <div className="rv-inset p-2.5 min-w-0">
           <span className={TILE_LABEL}>Diff</span>
           <span className="font-mono font-medium block mt-0.5 whitespace-nowrap">
-            <span className="text-emerald-400">+{totalDiff.add}</span>{" "}
-            <span className="text-rose-400">−{totalDiff.del}</span>
+            <span className="text-green">+{totalDiff.add}</span>{" "}
+            <span className="text-blood-text">−{totalDiff.del}</span>
           </span>
         </div>
         <div className="rv-inset p-2.5 min-w-0">
           <span className={TILE_LABEL}>Issues</span>
           <span
-            className={`font-mono font-medium block mt-0.5 ${issueCount > 0 ? "text-amber-300" : "text-emerald-300"}`}
+            className={`font-mono font-medium block mt-0.5 ${issueCount > 0 ? "text-amber" : "text-green"}`}
           >
             {issueCount}
           </span>
         </div>
       </div>
 
-      <p className="text-xs text-ash">
+      <p className="text-sm text-ash">
         Select a commit below or press Play to see its explanation, suggested fix and diff.
       </p>
     </div>
@@ -356,7 +356,7 @@ function CommitCard({
       <div className="flex items-center gap-2">
         <MoveBadge label={move.label} />
         <span
-          className="rv-inset font-mono text-[11px] text-ash px-1.5 py-0.5 rounded"
+          className="rv-inset font-mono text-sm text-ash px-1.5 py-0.5 rounded"
           title="Board move for this commit"
         >
           {moveNotation(move.fen, move.san)}
@@ -364,15 +364,15 @@ function CommitCard({
       </div>
 
       {/* Commit Message */}
-      <p className="text-[15px] font-semibold text-ivory leading-snug">{move.commitMessage}</p>
+      <p className="text-lg font-semibold text-ivory leading-snug">{move.commitMessage}</p>
 
       {/* Explanation: the heuristic signals, or the AI's reading */}
-      <div className="rv-inset p-3 text-xs text-ivory/80 leading-relaxed flex flex-col gap-2">
+      <div className="rv-inset p-3 text-base text-ivory leading-relaxed flex flex-col gap-2">
         <div>
           <span className="font-semibold text-ivory flex items-center gap-1.5 mb-0.5">
             Why {move.label}
             {ai && (
-              <span className="text-[10px] font-medium text-ash/80 uppercase tracking-wider">
+              <span className="text-xs font-medium text-ash uppercase tracking-wider">
                 · AI explanation
               </span>
             )}
@@ -391,22 +391,22 @@ function CommitCard({
 
       {/* Suggested Fix */}
       {fix && (
-        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs flex flex-col gap-1">
-          <span className="text-emerald-300 font-semibold">Suggested fix</span>
-          <p className="text-ivory/85">{fix}</p>
+        <div className="rounded-lg bg-green/10 border border-green/30 p-3 text-base flex flex-col gap-1">
+          <span className="text-green font-semibold">Suggested fix</span>
+          <p className="text-ivory">{fix}</p>
         </div>
       )}
 
       {/* Commit Diff: opens a side-by-side popup on this same page */}
       <div className="rv-inset overflow-hidden">
-        <div className="flex items-center justify-between px-3 py-2 border-b border-crimson/12 bg-crimson/4 text-[11px]">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-line bg-raised text-sm">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-ivory/85">Commit Diff</span>
+            <span className="font-semibold text-ivory">Commit Diff</span>
             {diff.lines.length > 0 && (
               <span className="font-mono text-ash">
                 {diff.filesCount} {diff.filesCount === 1 ? "file" : "files"} ·{" "}
-                <span className="text-emerald-400">+{diff.additions}</span>{" "}
-                <span className="text-rose-400">−{diff.deletions}</span>
+                <span className="text-green">+{diff.additions}</span>{" "}
+                <span className="text-blood-text">−{diff.deletions}</span>
               </span>
             )}
           </div>
@@ -414,7 +414,7 @@ function CommitCard({
             href={commitUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-crimson-hover hover:text-ivory hover:underline font-medium transition-colors"
+            className="text-blood-text hover:text-ivory hover:underline font-medium transition-colors"
           >
             View on GitHub ↗
           </a>
@@ -425,7 +425,7 @@ function CommitCard({
             type="button"
             disabled={diff.lines.length === 0}
             onClick={() => setIsDiffOpen(true)}
-            className="rv-btn w-full py-2 text-xs"
+            className="rv-btn w-full py-2 text-sm"
           >
             {diff.lines.length === 0 ? "No diff available" : "View Code Diff"}
           </button>
@@ -466,7 +466,7 @@ function ExplainAction({
 
   if (left === 0 && !loading) {
     return (
-      <p className="text-[11px] text-ash/80">
+      <p className="text-sm text-ash">
         No AI explanations left for this PR. The grade above comes from CI, diff size and history.
       </p>
     );
@@ -479,14 +479,14 @@ function ExplainAction({
         onClick={onRequest}
         disabled={loading}
         aria-busy={loading}
-        className="rv-btn-ghost px-3 py-1.5 text-[11px] font-semibold"
+        className="rv-btn-ghost px-3 py-1.5 text-sm font-semibold"
       >
         {loading ? "Asking the AI…" : label}
       </button>
-      <span className="text-[11px] text-ash/80">
+      <span className="text-sm text-ash">
         {left} of {MAX_EXPLANATIONS} left for this PR
       </span>
-      {error && <p className="basis-full text-[11px] text-rose-400">{error}</p>}
+      {error && <p className="basis-full text-sm text-blood-text">{error}</p>}
     </div>
   );
 }

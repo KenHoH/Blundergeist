@@ -24,6 +24,7 @@ const SCOPE: Record<string, Rule[]> = {
   "src/components/summary-modal.tsx": ALL,
   "src/components/commit-diff-modal.tsx": ALL,
   "src/components/commit-diff-file.tsx": ALL,
+  "src/lib/review-verdict.ts": ALL,
   // Board square colours are out of scope; only the type floor applies.
   "src/components/chess-board.tsx": ["tinyText"],
 };

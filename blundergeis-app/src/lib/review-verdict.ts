@@ -19,15 +19,15 @@ export const ISSUE_LABELS: ReadonlySet<MoveLabel> = new Set(["Inaccuracy", "Mist
 
 /** Text colour for each tone, from the same families as the move badges. */
 export const TONE_TEXT: Record<Tone, string> = {
-  good: "text-emerald-300",
-  warn: "text-amber-300",
-  bad: "text-rose-400",
+  good: "text-green",
+  warn: "text-amber",
+  bad: "text-blood-text",
 };
 
 export const TONE_BADGE: Record<Tone, string> = {
-  good: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-  warn: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-  bad: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  good: "bg-green/10 text-green border-green/30",
+  warn: "bg-amber/10 text-amber border-amber/30",
+  bad: "bg-blood-text/10 text-blood-text border-blood-text/30",
 };
 
 /** High (85+), medium (60–84) or low (under 60). */
