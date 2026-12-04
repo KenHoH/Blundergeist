@@ -25,11 +25,24 @@ export interface ReviewMove {
   filesOmitted: number;   // files dropped by denylist/budget (0 = nothing dropped)
   linesTruncated: number; // chars cut to meet the 6000-char cap (0 = no truncation)
   // Show Layer
-  fen: string;            // Board FEN after this move
-  san: string;            // Standard Algebraic Notation, legal from the previous board
+  // fen / san / fromSquare / toSquare / soundType describe the commit's
+  // White move. Black's reply (if any) lives in `reply`.
+  fen: string;            // Board FEN after this commit's White move
+  san: string;            // Standard Algebraic Notation for the White move
   fromSquare: string;     // e.g., "d1"
   toSquare: string;       // e.g., "h5"
   soundType: "move" | "capture" | "check" | "blunder" | "mate";
+  /** Black's reply after the White move. Absent when the White move ends the game. */
+  reply?: BoardReply;
+}
+
+/** Black's reply on the board after a commit's White move. Cosmetic: never graded. */
+export interface BoardReply {
+  fen: string;        // board after the reply
+  san: string;
+  fromSquare: string;
+  toSquare: string;
+  soundType: "move" | "capture" | "check" | "mate";
 }
 
 export interface GameReviewPayload {

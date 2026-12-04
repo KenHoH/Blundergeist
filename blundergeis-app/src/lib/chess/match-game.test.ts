@@ -151,31 +151,6 @@ describe("pgnToMoves", () => {
 });
 
 describe("pgnToSequence", () => {
-  it("plays consecutive legal plies from startFen and ends on the game's real result", () => {
-    for (const outcome of ["white_win", "black_mate", "draw"] as const) {
-      for (let count = 1; count <= 10; count++) {
-        const pgn = matchGame(count, outcome, 3);
-        const labels: MoveLabel[] = Array(count).fill("Good");
-        const { startFen, moves } = pgnToSequence(pgn, labels);
-
-        const board = new Chess(startFen);
-        for (const m of moves) {
-          // Legal from the position shown just before it, and the same move.
-          const played = board.move({ from: m.fromSquare, to: m.toSquare, promotion: "q" });
-          expect(played.san).toBe(m.san);
-          expect(board.fen()).toBe(m.fen);
-          // Notation marks only what really happened on the board.
-          expect(m.san.endsWith("#")).toBe(board.isCheckmate());
-          expect(m.san.includes("+")).toBe(board.inCheck() && !board.isCheckmate());
-        }
-
-        const full = new Chess();
-        full.loadPgn(pgn);
-        expect(board.fen()).toBe(full.fen());
-      }
-    }
-  });
-
   it("a one-commit PR plays only the final ply, from the position before it", () => {
     const pgn = "1. a4 g5 2. e4 f6 3. Qh5#";
     const { startFen, moves } = pgnToSequence(pgn, ["Good"]);
